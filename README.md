@@ -12,7 +12,7 @@ Twee teams van vier leren in 15 minuten alles over **EKC** (Expertisecentrum Kla
 
 ## Snel starten
 
-Vereist: **Node.js 18 of nieuwer**.
+Vereist: **Node.js 26 of nieuwer**.
 
 ```bash
 npm install

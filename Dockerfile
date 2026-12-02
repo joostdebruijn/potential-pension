@@ -3,7 +3,7 @@
 #  Bouwen:  docker build -t potential-pension .
 #  Draaien: zie docker-compose.yml en README.md
 # =====================================================================
-ARG NODE_VERSION=22
+ARG NODE_VERSION=26
 
 # ---- afhankelijkheden (alleen productie) ----------------------------
 FROM node:${NODE_VERSION}-alpine AS deps

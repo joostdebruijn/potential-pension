@@ -5,7 +5,7 @@
 // =====================================================================
 import crypto from 'node:crypto';
 import * as jose from 'jose';
-import { parse as parseCookie } from 'cookie';
+import { parseCookie } from 'cookie';
 import { OidcClient, OidcError, safeReturnTo } from './oidc.js';
 
 export function createAuth(config) {
