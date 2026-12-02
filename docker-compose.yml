@@ -1,0 +1,23 @@
+# Voorbeeld voor op de server. Start met:  docker compose up -d
+services:
+  pension:
+    image: ghcr.io/OWNER/potential-pension:latest   # of: build: .
+    container_name: potential-pension
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000"        # alleen lokaal; zet een reverse proxy met TLS ervoor
+    volumes:
+      - pension-data:/app/data       # spelstatus overleeft herstarts
+      - ./content:/app/content:ro    # vragen aanpassen zonder nieuwe image (optioneel)
+      # - ./certs/cbr-root-ca.pem:/certs/cbr-root-ca.pem:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  pension-data:

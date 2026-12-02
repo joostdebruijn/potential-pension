@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regiekamer · Potential Pension</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/regie.css">
+</head>
+<body class="regie">
+<div id="pin-gate" class="gate">
+  <div class="win" style="position:relative;width:min(380px,92vw)">
+    <div class="win-title"><span class="t">Regiekamer · toegang</span></div>
+    <div class="win-body" style="display:grid;gap:10px">
+      <p class="ci-note" style="margin:0">Alleen voor de Pension-directie (Joost &amp; Ashley). Voer de pincode in.</p>
+      <div class="field"><label>Pincode</label><input id="pin" type="password" autocomplete="off"></div>
+      <div class="err" id="pin-err"></div>
+      <button class="btn green big" id="pin-go">Open de regiekamer</button>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="rg-head">
+    <div class="rg-logo">POTENTIAL PENSION<small>REGIEKAMER</small></div>
+    <div class="rg-phase" id="phase">LOBBY</div>
+    <div class="rg-timer" id="timer">15:00</div>
+    <div class="rg-ctrl admin">
+      <button class="btn green" data-cmd="start">▶ Start</button>
+      <button class="btn gold" data-cmd="pause">⏸ Pauze</button>
+      <button class="btn blue" data-cmd="resume">▶ Hervat</button>
+      <button class="btn red" data-cmd="stop">⏹ Stop</button>
+      <div class="rg-mini">
+        <button class="btn small" data-time="60">+1 min</button>
+        <button class="btn small" data-time="-60">−1 min</button>
+      </div>
+    </div>
+    <div class="rg-toggles">
+      <button class="btn small" id="music">♫ Muziek</button>
+      <button class="btn small" id="beamer" title="Toets B">📽 Beamer</button>
+    </div>
+  </header>
+
+  <main class="rg-main">
+    <section class="team-col" id="col-CCV"></section>
+    <section class="center">
+      <div class="cam">
+        <div class="cam-bar">
+          <span class="rec">● LIVE</span>
+          <select id="cam-room"></select>
+          <label class="auto"><input type="checkbox" id="cam-auto" checked> auto</label>
+          <span id="cam-name" class="cam-name"></span>
+        </div>
+        <div class="cam-stage" id="cam-stage"><canvas id="cam-canvas"></canvas><div id="cam-overlay" class="overlay"></div></div>
+        <div id="join" class="join hidden"></div>
+        <div id="winner" class="winner hidden"></div>
+      </div>
+      <div class="coop">
+        <div class="coop-label">🤝 SAMENWERKINGSMETER <span id="coop-txt"></span></div>
+        <div class="coop-bar"><div id="coop-fill"></div><div id="coop-share"></div></div>
+      </div>
+    </section>
+    <section class="team-col" id="col-EKC"></section>
+  </main>
+
+  <footer class="rg-foot">
+    <div class="feed-wrap"><div class="ph">📰 PENSION-NIEUWS</div><div class="feed" id="feed"></div></div>
+    <div class="admin side">
+      <div class="ph">📣 HOTEL ALERT</div>
+      <form id="alert-form"><input id="alert-text" placeholder="Bericht aan alle spelers…" maxlength="300"><button class="btn gold small">Verstuur</button></form>
+      <div class="side-btns">
+        <button class="btn small" data-cmd="summon">🛎 Iedereen naar receptie</button>
+        <button class="btn small red" id="reset">🔄 Reset spel</button>
+        <button class="btn small red" id="reset-all">🧹 Alles wissen</button>
+      </div>
+      <div class="ph" style="margin-top:6px">💬 CHAT-MONITOR</div>
+      <div class="chatmon" id="chatmon"></div>
+    </div>
+  </footer>
+</div>
+<div id="toasts"></div>
+<canvas id="confetti"></canvas>
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/js/host.js"></script>
+</body>
+</html>

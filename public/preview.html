@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kamer-preview · Potential Pension</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  body { overflow: hidden; }
+  #bar { position: fixed; top: 8px; left: 8px; z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; max-width: 96vw; }
+  #bar button { font: 12px 'Silkscreen', monospace; padding: 4px 8px; }
+  #info { position: fixed; bottom: 8px; left: 8px; z-index: 10; color: #fff; font: 14px 'Pixelify Sans'; background: #0008; padding: 6px 10px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage" class="stage"><canvas id="cv"></canvas><div id="ov" class="overlay"></div></div>
+<div id="info">Hover over een meubel om zijn sleutel (kamer/id) te zien – handig voor content/inhoud.js</div>
+<script type="module" src="/js/preview.js"></script>
+
+</body>
+</html>

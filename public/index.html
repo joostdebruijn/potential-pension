@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Potential Pension</title>
+<meta name="theme-color" content="#120d22">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='3' y='3' width='10' height='12' fill='%23d8b488'/><rect x='2' y='1' width='12' height='3' fill='%23c8343a'/><rect x='7' y='10' width='2' height='5' fill='%237a4a22'/><rect x='4' y='5' width='2' height='2' fill='%23ffd890'/><rect x='10' y='5' width='2' height='2' fill='%23ffd890'/></svg>">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ======================= HOTEL VIEW / INCHECKEN ======================= -->
+<section id="hotelview" class="hidden">
+  <canvas id="hv-canvas"></canvas>
+  <div class="neon" id="neon">POTENTIAL PENSION<small>★ CBR · POTENTIALPROGRAMMA ★</small></div>
+  <div id="checkin" class="win" style="position:absolute">
+    <div class="win-title"><img class="ico px" id="ci-ico" alt=""><span class="t">Inchecken bij de receptie</span></div>
+    <div class="win-body">
+      <div class="ci-row">
+        <div>
+          <div class="avatar-stage" id="ci-stage"><img id="ci-preview" class="px" alt="Jouw avatar"><button class="btn small rot" id="ci-rot" title="Draai">↻</button></div>
+          <button class="btn small" id="ci-random" style="width:100%;margin-top:8px">🎲 Verras me</button>
+        </div>
+        <div class="wardrobe" id="ci-wardrobe"></div>
+      </div>
+      <div class="field"><label for="ci-name">Jouw naam</label><input id="ci-name" maxlength="18" autocomplete="off" placeholder="bijv. Ashley"></div>
+      <div class="ci-ident hidden" id="ci-ident"></div>
+      <div class="field"><label for="ci-motto">Motto (optioneel)</label><input id="ci-motto" maxlength="40" autocomplete="off" placeholder="bijv. Ik was hier eerst"></div>
+      <div class="err" id="ci-err"></div>
+      <button class="btn green big" id="ci-go">🛎 Inchecken</button>
+      <div class="ci-note">Na het inchecken krijg je een toegangspas en word je ingedeeld bij <b>Team CCV</b> of <b>Team EKC</b>. Tot het startsein kun je in de receptie alvast oefenen met lopen, chatten en dansen.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= HET SPEL ======================= -->
+<section id="game" class="hidden">
+  <div id="stage" class="stage"><canvas id="room-canvas"></canvas><div id="overlay" class="overlay"></div><div id="fade"></div></div>
+  <div id="hud-room"></div>
+  <div id="hud-top"></div>
+  <div id="hud-pass"></div>
+  <div id="ticker"></div>
+  <div id="windows"></div>
+  <div id="infostand" class="hidden"></div>
+  <nav id="toolbar">
+    <button class="tb-btn" data-act="home"><img alt=""><span class="tip">Naar de receptie</span></button>
+    <button class="tb-btn" data-win="nav"><img alt=""><span class="tip">Navigator</span></button>
+    <button class="tb-btn" data-win="quest"><img alt=""><span class="tip">Opdrachtenboek</span></button>
+    <button class="tb-btn" data-win="bag"><img alt=""><span class="tip">Rugzak (gevonden infokaarten)</span></button>
+    <button class="tb-btn" data-win="post"><img alt=""><span class="tip">Buizenpost (ontvangen)</span></button>
+    <span class="tb-sep"></span>
+    <div id="chatbar">
+      <form id="chat-form" autocomplete="off">
+        <button type="button" class="btn small" id="chat-chan">💬 Kamer</button>
+        <input id="chat-input" maxlength="140" placeholder="Klik hier om te chatten… (o/ = zwaaien, /dans)">
+      </form>
+    </div>
+    <span class="tb-sep"></span>
+    <button class="tb-btn" data-win="wardrobe"><img alt=""><span class="tip">Kledingkast</span></button>
+    <button class="tb-btn" data-win="chatlog"><img alt=""><span class="tip">Chatgeschiedenis</span></button>
+    <button class="tb-btn" data-win="help"><img alt=""><span class="tip">Uitleg & spelregels</span></button>
+    <button class="tb-btn" data-act="sound"><img alt=""><span class="tip">Geluid aan/uit</span></button>
+    <div class="zoom-btns"><button data-act="zin" title="Inzoomen">+</button><button data-act="zout" title="Uitzoomen">−</button></div>
+  </nav>
+</section>
+
+<div id="toasts"></div>
+<div id="modal" class="hidden"></div>
+<div id="reveal" class="hidden"></div>
+<div id="bigover" class="bigover hidden"></div>
+<div id="endover" class="bigover hidden"></div>
+<canvas id="confetti"></canvas>
+
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/js/game.js"></script>
+</body>
+</html>

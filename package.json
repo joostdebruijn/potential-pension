@@ -1,0 +1,30 @@
+{
+  "name": "potential-pension",
+  "version": "0.1.0",
+  "description": "Potential Pension – educatieve multiplayer browsergame voor het CBR Potentialprogramma (EKC & CCV)",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "mock-idp": "node tests/mock-idp.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "cookie": "^1.1.1",
+    "express": "^4.22.3",
+    "helmet": "^8.3.0",
+    "jose": "^6.2.19",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4",
+    "undici": "^7.30.2"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}
