@@ -1,7 +1,7 @@
 # Voorbeeld voor op de server. Start met:  docker compose up -d
 services:
   pension:
-    image: ghcr.io/OWNER/potential-pension:latest   # of: build: .
+    image: ghcr.io/joostdebruijn/potential-pension:latest   # of: build: .
     container_name: potential-pension
     restart: unless-stopped
     env_file: .env

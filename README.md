@@ -36,7 +36,7 @@ en [Docker](#docker-en-github-actions). Alle instellingen staan met uitleg in **
 | `TRUST_PROXY` | uit | Achter een reverse proxy: `1` of het IP/subnet van de proxy |
 | `DATA_DIR` | `./data` | Waar de spelstatus wordt bewaard |
 | `AUTH_MODE` | `none` | `none` of `oidc` (Entra ID) |
-| `HOST_PIN` | `pension` | Pincode voor de regiekamer, **alleen** bij `AUTH_MODE=none` |
+| `HOST_PIN` | `pension` | Pincode voor de regiekamer, **alleen** bij `AUTH_MODE=none`. In productie (`NODE_ENV=production`, zoals in de Docker-image) verplicht: minstens 8 tekens en niet `pension`. Na 10 foute pogingen is de PIN-invoer een minuut geblokkeerd |
 
 Windows (PowerShell): `$env:HOST_PIN="geheim"; npm start`
 
@@ -65,7 +65,8 @@ Windows (PowerShell): `$env:HOST_PIN="geheim"; npm start`
    **🧹 Alles wissen** checkt ook iedereen uit.
 
 De spelstatus wordt elke paar seconden bewaard in `data/state.json`. Crasht of herstart de server,
-dan pakt hij het spel weer op. Spelers die hun pagina verversen komen terug als zichzelf.
+dan pakt hij het spel weer op. Liep het spel, dan komt het **gepauzeerd** terug met de tijd die er
+nog over was: klik in de regie op Hervatten. Spelers die hun pagina verversen komen terug als zichzelf.
 
 ---
 
@@ -217,18 +218,20 @@ Kies op het nep-inlogscherm *Joost* of *Ashley* (regie) of *Kim*/*Sanne* (speler
 npm test
 ```
 
-41 tests: de happy flow, discovery-caching en stale-if-error, sleutelrotatie, en aanvallen die
+46 tests: de happy flow, discovery-caching en stale-if-error, sleutelrotatie, en aanvallen die
 geweigerd moeten worden: vervalste of ontbrekende state, login-CSRF vanuit een andere browser,
 replay van de callback, verkeerde PKCE-verifier, `alg: none`, HS256-key-confusion, vervalste
 handtekening, verkeerde `iss`/`aud`/`tid`/`nonce`/`azp`, verlopen of te oude tokens, open redirects,
 gemanipuleerde en ingetrokken sessiecookies, WebSocket zonder sessie of vanaf een vreemde origin,
-en een onveilige configuratie.
+en een onveilige configuratie. Daarnaast: kwaadaardige of kapotte Socket.io-berichten laten de
+server niet crashen, de regie-PIN is beschermd tegen raden, en een herstart midden in het spel
+bewaart de status atomair en zet het spel op pauze.
 
 ---
 
 ## Docker en GitHub Actions
 
-**Image**: `Dockerfile` (Node 22 Alpine, multi-stage, alleen productie-dependencies, draait als
+**Image**: `Dockerfile` (Node 26 Alpine, multi-stage, alleen productie-dependencies, draait als
 gebruiker `node`, `tini` als init, healthcheck op `/healthz`, spelstatus in het volume `/app/data`).
 
 **Workflow**: `.github/workflows/docker.yml` draait op een native **arm64-runner**

@@ -73,6 +73,10 @@ export function validateConfig() {
     if (a.allowInsecureHttp) console.warn('⚠  OIDC_ALLOW_INSECURE_HTTP staat aan. Alleen gebruiken voor lokale tests!');
   } else if (env.NODE_ENV === 'production') {
     console.warn('⚠  AUTH_MODE=none in productie: iedereen met de link kan meespelen en de regie-PIN is de enige beveiliging.');
+    // De standaard-PIN staat in de README: in productie dus een eigen, niet te korte PIN verplicht.
+    if (!env.HOST_PIN || config.hostPin === 'pension' || config.hostPin.length < 8) {
+      errs.push("HOST_PIN moet in productie (AUTH_MODE=none) zelf ingesteld zijn: minstens 8 tekens en niet 'pension'.");
+    }
   }
   if (errs.length) {
     console.error('\n✖  Ongeldige configuratie:\n' + errs.map((e) => `   - ${e}`).join('\n') + '\n');

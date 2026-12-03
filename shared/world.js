@@ -390,7 +390,8 @@ export const ROOMS = [
   },
 ];
 
-export const ROOM = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
+// Zonder prototype: ROOM['toString'] of ROOM['__proto__'] (van een client) is gewoon undefined
+export const ROOM = Object.assign(Object.create(null), Object.fromEntries(ROOMS.map((r) => [r.id, r])));
 
 // Ken iedere meubel een vaste sleutel toe: "kamer/id" of "kamer#index"
 for (const r of ROOMS) {

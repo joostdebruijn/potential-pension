@@ -39,7 +39,7 @@ const MAX_PER_TEAM = INHOUD.maxPerTeam || 4;
 
 // ------------------------------------------------------------ vragen inladen
 const QUESTIONS = { CCV: [], EKC: [] };
-const Q = {};               // qid -> vraag
+const Q = Object.create(null); // qid -> vraag (zonder prototype: qid komt van de client)
 const CLUE_AT = new Map();  // furniKey -> qid
 for (const team of ['CCV', 'EKC']) {
   (INHOUD.vragen[team] || []).forEach((v, i) => {
@@ -68,31 +68,44 @@ const tokens = new Map(); // token -> id
 let dirty = true;
 
 function loadState() {
-  try {
-    const raw = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
-    if (Date.now() - raw.savedAt > 6 * 3600_000) return;
-    Object.assign(S, { phase: raw.phase, endsAt: raw.endsAt, remainingMs: raw.remainingMs, startedAt: raw.startedAt, teams: raw.teams, feed: raw.feed || [] });
-    if (S.phase === 'countdown') S.phase = 'lobby';
-    for (const p of raw.players) {
-      Object.assign(p, { online: false, socketId: null, path: [], action: null });
-      if (!ROOM[p.room]) p.room = 'lobby';
-      S.players.set(p.id, p); tokens.set(p.token, p.id);
-    }
-    console.log(`↺  Spelstatus hersteld (${S.players.size} spelers, fase: ${S.phase})`);
-  } catch { /* geen opgeslagen spel */ }
+  let raw;
+  try { raw = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) {
+    if (e.code !== 'ENOENT') console.warn(`⚠  Opgeslagen spelstatus onleesbaar, er wordt een nieuw spel gestart: ${e.message}`);
+    return;
+  }
+  if (Date.now() - raw.savedAt > 6 * 3600_000) return;
+  Object.assign(S, { phase: raw.phase, endsAt: raw.endsAt, remainingMs: raw.remainingMs, startedAt: raw.startedAt, teams: raw.teams, feed: raw.feed || [] });
+  if (S.phase === 'countdown') S.phase = 'lobby';
+  // Liep het spel? Dan pauzeren met de resterende tijd van het moment van opslaan:
+  // de klok tikt niet door terwijl de server plat lag. De regie klikt op Hervatten.
+  if (S.phase === 'running') {
+    S.phase = 'paused';
+    S.remainingMs = Math.max(0, raw.endsAt - raw.savedAt);
+    S.feed.push({ ts: Date.now(), text: 'De server is herstart; het spel staat op pauze.', team: null, icon: '⏸', pub: true });
+  }
+  for (const p of raw.players || []) {
+    Object.assign(p, { online: false, socketId: null, path: [], action: null });
+    if (!ROOM[p.room]) p.room = 'lobby';
+    S.players.set(p.id, p); tokens.set(p.token, p.id);
+  }
+  console.log(`↺  Spelstatus hersteld (${S.players.size} spelers, fase: ${S.phase})`);
 }
+// Atomair schrijven: eerst naar een tijdelijk bestand, dan hernoemen. Een crash
+// halverwege laat zo altijd de vorige, complete versie van state.json staan.
+// Synchroon: het bestand is een paar KB, en zo kunnen twee schrijfacties elkaar niet kruisen.
 function saveState() {
-  if (!dirty) return; dirty = false;
-  const players = [...S.players.values()].filter((p) => !p.bot).map(({ socketId, path, nextStepAt, ...p }) => p);
-  fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
-  fs.writeFile(STATE_FILE, JSON.stringify({ savedAt: Date.now(), phase: S.phase, endsAt: S.endsAt, remainingMs: S.remainingMs, startedAt: S.startedAt, teams: S.teams, feed: S.feed.slice(-80), players }), () => {});
-}
-function saveStateSync() {
+  if (!dirty) return;
+  dirty = false;
   try {
     const players = [...S.players.values()].filter((p) => !p.bot).map(({ socketId, path, nextStepAt, ...p }) => p);
+    const tmp = `${STATE_FILE}.tmp`;
     fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
-    fs.writeFileSync(STATE_FILE, JSON.stringify({ savedAt: Date.now(), phase: S.phase, endsAt: S.endsAt, remainingMs: S.remainingMs, startedAt: S.startedAt, teams: S.teams, feed: S.feed.slice(-80), players }));
-  } catch (e) { console.error('Opslaan mislukt:', e.message); }
+    fs.writeFileSync(tmp, JSON.stringify({ savedAt: Date.now(), phase: S.phase, endsAt: S.endsAt, remainingMs: S.remainingMs, startedAt: S.startedAt, teams: S.teams, feed: S.feed.slice(-80), players }));
+    fs.renameSync(tmp, STATE_FILE);
+  } catch (e) {
+    dirty = true; // volgende ronde opnieuw proberen
+    console.error('Opslaan mislukt:', e.message);
+  }
 }
 loadState();
 
@@ -316,7 +329,13 @@ function stepPlayers() {
       io.to(roomChan(p.room)).emit('p:move', { id: p.id, x: next.x, y: next.y, dir: p.dir, sit: false, door: true });
       const s = socketOf(p);
       if (s) s.emit('door', { to: door.to });
-      setTimeout(() => enterRoom(p, door.to, door.toDoor), 260);
+      const from = p.room;
+      setTimeout(() => {
+        // intussen uitgecheckt/gekickt, of al verplaatst (bv. einde spel → lobby)? Dan niet alsnog binnenlaten.
+        if (S.players.get(p.id) !== p || p.room !== from) return;
+        if (!p.bot && !canEnter(door.to, p.team, S.phase).ok) return;
+        enterRoom(p, door.to, door.toDoor);
+      }, 260);
       p.path = []; p.x = next.x; p.y = next.y;
       continue;
     }
@@ -496,7 +515,7 @@ function answer(p, qid, value) {
 }
 
 // ------------------------------------------------------------ chat
-const EMOTES = { 'o/': 'wave', '\\o': 'wave', '/zwaai': 'wave', '/wave': 'wave', '/dans': 'dance', '/dance': 'dance', '/zit': 'sit', '/sit': 'sit', '/sta': 'stand' };
+const EMOTES = { __proto__: null, 'o/': 'wave', '\\o': 'wave', '/zwaai': 'wave', '/wave': 'wave', '/dans': 'dance', '/dance': 'dance', '/zit': 'sit', '/sit': 'sit', '/sta': 'stand' };
 function doAction(p, type) {
   if (type === 'wave') { p.action = 'wave'; setTimeout(() => { if (p.action === 'wave') { p.action = null; io.to(roomChan(p.room)).emit('p:upd', { id: p.id, action: null }); } }, 2600); }
   else if (type === 'dance') p.action = p.action === 'dance' ? null : 'dance';
@@ -568,6 +587,13 @@ function botTick() {
 
 const safeEq = (a, b) => { const A = crypto.createHash('sha256').update(a).digest(), B = crypto.createHash('sha256').update(b).digest(); return crypto.timingSafeEqual(A, B); };
 
+// Regie-PIN (AUTH_MODE=none) tegen raden: max. 10 foute pogingen per minuut, over alle
+// verbindingen samen (achter een proxy is het client-IP niet betrouwbaar). Wie al regie is, merkt er niets van.
+const PIN_MAX_FAILS = 10, PIN_WINDOW_MS = 60_000;
+let pinFails = [];
+const pinThrottled = () => { const t = now(); pinFails = pinFails.filter((x) => t - x < PIN_WINDOW_MS); return pinFails.length >= PIN_MAX_FAILS; };
+const pinFailed = () => { pinFails.push(now()); if (pinFails.length === PIN_MAX_FAILS) console.warn('⚠  Te veel foute regie-PIN-pogingen; PIN-invoer 1 minuut geblokkeerd.'); };
+
 // ------------------------------------------------------------ sockets
 io.on('connection', (socket) => {
   let me = null;
@@ -576,7 +602,13 @@ io.on('connection', (socket) => {
   const identity = user ? { name: user.name, fullName: user.fullName, email: user.email, host: user.host } : null;
   const playerOfUser = () => user && [...S.players.values()].find((p) => p.userId === user.id);
 
-  socket.on('hello', ({ token } = {}) => {
+  // Alle handlers via deze wrapper: Socket.io vangt fouten in handlers niet af, dus één
+  // `emit('hello', null)` of een bug zou anders het hele proces (en het spel) laten crashen.
+  const on = (ev, fn) => socket.on(ev, (arg) => {
+    try { fn(arg !== null && typeof arg === 'object' && !Array.isArray(arg) ? arg : {}); } catch (e) { console.error(`✖  Fout in socket-event "${ev}":`, e); }
+  });
+
+  on('hello', ({ token } = {}) => {
     let p;
     if (user) p = playerOfUser();             // met Entra: je identiteit bepaalt je speler
     else { const id = token && tokens.get(token); p = id && S.players.get(id); }
@@ -598,7 +630,7 @@ io.on('connection', (socket) => {
     changed();
   }
 
-  socket.on('checkin', ({ name, motto, look } = {}) => {
+  on('checkin', ({ name, motto, look } = {}) => {
     if (me) return;
     if (user) {
       const existing = playerOfUser();
@@ -630,28 +662,33 @@ io.on('connection', (socket) => {
     bind(p);
   });
 
-  socket.on('move', ({ x, y } = {}) => { if (me && Number.isInteger(x) && Number.isInteger(y)) walkTo(me, x, y); });
-  socket.on('chat', ({ text, channel } = {}) => { if (me) chat(me, text, channel); });
-  socket.on('action', ({ type } = {}) => { if (me) doAction(me, type); });
-  socket.on('look', ({ look, motto } = {}) => {
+  on('move', ({ x, y } = {}) => { if (me && Number.isInteger(x) && Number.isInteger(y)) walkTo(me, x, y); });
+  on('chat', ({ text, channel } = {}) => { if (me) chat(me, text, channel); });
+  on('action', ({ type } = {}) => { if (me) doAction(me, type); });
+  on('look', ({ look, motto } = {}) => {
     if (!me) return;
     me.look = sanitizeLook(look);
     if (typeof motto === 'string') me.motto = motto.slice(0, 40);
     io.to(roomChan(me.room)).emit('p:upd', { id: me.id, look: me.look, motto: me.motto });
     dirty = true; pushHosts();
   });
-  socket.on('nav', ({ room } = {}) => {
+  on('nav', ({ room } = {}) => {
     if (!me || !ROOM[room] || room === me.room) return;
     if (S.phase === 'paused') return socket.emit('toast', { text: 'Het spel is gepauzeerd.', icon: '⏸' });
     const ok = canEnter(room, me.team, S.phase);
     if (!ok.ok) return socket.emit('denied', { text: ok.reason });
     socket.emit('door', { to: room });
-    setTimeout(() => enterRoom(me, room), 200);
+    const p = me;
+    setTimeout(() => {
+      // intussen uitgecheckt, gekickt of de fase/het team veranderd? Dan niet meer verplaatsen.
+      if (me !== p || S.players.get(p.id) !== p || S.phase === 'paused' || !canEnter(room, p.team, S.phase).ok) return;
+      enterRoom(p, room);
+    }, 200);
   });
-  socket.on('inspect', ({ key } = {}) => { if (me) inspect(me, key); });
-  socket.on('share', ({ qid } = {}) => { if (me) share(me, qid); });
-  socket.on('answer', ({ qid, value } = {}) => { if (me) answer(me, qid, value); });
-  socket.on('checkout', () => {
+  on('inspect', ({ key } = {}) => { if (me) inspect(me, key); });
+  on('share', ({ qid } = {}) => { if (me) share(me, qid); });
+  on('answer', ({ qid, value } = {}) => { if (me) answer(me, qid, value); });
+  on('checkout', () => {
     if (!me) return;
     io.to(roomChan(me.room)).emit('p:leave', { id: me.id });
     feed(`${me.name} checkt uit`, { icon: '👋', pub: false });
@@ -659,20 +696,23 @@ io.on('connection', (socket) => {
   });
 
   // ---------------- regie
-  socket.on('host:auth', ({ pin } = {}) => {
+  on('host:auth', ({ pin } = {}) => {
     if (auth.enabled) { if (!user?.host) return socket.emit('host:denied', { reason: 'role' }); }
-    else if (typeof pin !== 'string' || !safeEq(pin, HOST_PIN)) return socket.emit('host:denied');
+    else {
+      if (pinThrottled()) return socket.emit('host:denied', { reason: 'throttled' });
+      if (typeof pin !== 'string' || !safeEq(pin, HOST_PIN)) { pinFailed(); return socket.emit('host:denied'); }
+    }
     socket.data.host = true; socket.join('hosts');
     socket.emit('host:ok', { feed: S.feed.slice(-60) });
     socket.emit('host:state', hostState());
   });
-  socket.on('host:watch', ({ room } = {}) => {
+  on('host:watch', ({ room } = {}) => {
     if (!socket.data.host || !ROOM[room]) return;
     if (socket.data.watch) socket.leave(roomChan(socket.data.watch));
     socket.data.watch = room; socket.join(roomChan(room));
     socket.emit('room:enter', roomSnapshot(room));
   });
-  socket.on('host:cmd', (c = {}) => {
+  on('host:cmd', (c = {}) => {
     if (!socket.data.host) return;
     switch (c.cmd) {
       case 'start': startGame(); break;
@@ -688,7 +728,7 @@ io.on('connection', (socket) => {
         changed(); break;
       }
       case 'points': {
-        if (!S.teams[c.team]) break;
+        if (c.team !== 'CCV' && c.team !== 'EKC') break;
         const d = Math.round(Number(c.delta) || 0);
         S.teams[c.team].score = Math.max(0, S.teams[c.team].score + d);
         feed(`De directie geeft ${TEAMS[c.team].name} ${d > 0 ? '+' : ''}${d} punten${c.reason ? ` (${String(c.reason).slice(0, 40)})` : ''}`, { team: c.team, icon: '⭐' });
@@ -726,7 +766,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('disconnect', () => {
+  on('disconnect', () => {
     if (me && me.socketId === socket.id) {
       me.online = false; me.socketId = null; me.path = [];
       io.to(roomChan(me.room)).emit('p:leave', { id: me.id });
@@ -744,6 +784,8 @@ setInterval(() => {
 setInterval(botTick, 1000);
 setInterval(saveState, 3000);
 
+// Kan de server niet luisteren (bv. poort bezet)? Dan echt stoppen, ook met het vangnet onderaan.
+server.on('error', (e) => { console.error(`✖  Server kan niet starten: ${e.message}`); process.exit(1); });
 server.listen(PORT, () => {
   const urls = lanUrls();
   console.log('\n  ╔══════════════════════════════════════════════╗');
@@ -761,7 +803,12 @@ server.listen(PORT, () => {
 
 // Netjes afsluiten (docker stop): spelstatus bewaren
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
-  dirty = true; saveStateSync();
+  dirty = true; saveState();
   io.close(); server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();
 });
+
+// Laatste vangnet: een onverwachte fout in een timer of callback logt, maar legt het spel
+// niet plat. Voor één evenement is doorspelen belangrijker dan een schone herstart.
+process.on('uncaughtException', (e) => console.error('✖  Onverwachte fout (server draait door):', e));
+process.on('unhandledRejection', (e) => console.error('✖  Onafgehandelde promise (server draait door):', e));

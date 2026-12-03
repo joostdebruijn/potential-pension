@@ -32,6 +32,7 @@ socket.on('connect_error', (err) => { if (err?.message === 'unauthorized') locat
 socket.on('host:denied', ({ reason } = {}) => {
   sfx.denied();
   if (reason === 'role') { $('#pin-gate .win-body').innerHTML = '<p class="ci-note">Je account heeft geen regie-rechten. Vraag de beheerder om de app-rol <b>Pension.Regie</b>.</p><p><a class="btn green" href="/">Naar het spel</a></p>'; return; }
+  if (reason === 'throttled') { $('#pin-err').textContent = 'Te veel pogingen. Wacht een minuut en probeer het opnieuw.'; return; }
   $('#pin-err').textContent = 'Onjuiste pincode.'; sessionStorage.removeItem('pp-pin');
 });
 async function logout() {
