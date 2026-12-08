@@ -182,7 +182,7 @@ export default {
         uitleg: 'IV-capaciteit. CCV schakelt daarvoor niet rechtstreeks, maar via Demand/Supply. Dat geldt voor EKC net zo: bij beide onderdelen zijn IV-capaciteit, prioritering en duidelijke rollen voorwaarden voor vernieuwing. Wie over de grenzen van het eigen onderdeel kijkt, ziet dat iedereen om dezelfde schaarse capaciteit vraagt.',
         infokaart: {
           titel: 'De tactische agenda van CCV (2026-2027)',
-          tekst: '• Klantreizen uitwerken voor de belangrijkste producten\n• AI inzetten voor examenontwikkeling en examenafname\n• Verbeterde uitslagformulieren\n• Beeldbrieven voor betere klantcommunicatie\n• Vernieuwde dashboards (datagedreven werken)\n• De impact van de 4e Europese Rijbewijsrichtlijn\n• Risicogestuurd toezicht\n\nDe realisatie hangt sterk af van de beschikbare IV-capaciteit. CCV schakelt daarvoor niet rechtstreeks, maar via Demand/Supply.',
+          tekst: '• Klantreizen uitwerken voor de belangrijkste producten\n• AI inzetten bij het opstellen van examens en vraagvarianten\n• Verbeterde uitslagformulieren\n• Beeldbrieven voor betere klantcommunicatie\n• Vernieuwde dashboards (datagedreven werken)\n• De impact van de 4e Europese Rijbewijsrichtlijn\n• Risicogestuurd toezicht\n\nDe realisatie hangt sterk af van de beschikbare IV-capaciteit. CCV schakelt daarvoor niet rechtstreeks, maar via Demand/Supply.',
         },
         vindplaats: 'ccv_3/koffie',
       },
@@ -338,7 +338,7 @@ export default {
         uitleg: 'De klantreisregisseur volgt de hele reis van de klant: van de eerste zoektocht op de website tot de uitslag, langs alle afdelingen die de klant onderweg tegenkomt. De rijscholenzoeker is daar een geslaagd voorbeeld van. En klantgericht geldt niet alleen voor externe klanten: ook je collega\'s zijn klanten. Daarom de oproep van het EKC aan iedereen: "EKC, dat ben jij!"',
         infokaart: {
           titel: 'De klantreisregisseur',
-          tekst: 'Stel: je bent 18 en wilt afrijden. Is de website duidelijk? Snap je welke stap je moet zetten? Klantreisregisseurs kijken door de ogen van de klant, over afdelingen heen, en ontwerpen samen met de divisies verbeteringen. Een succes: de rijscholenzoeker.\n\nDe klantreis verandert ook. Door vergrijzing verschuift de aandacht van het rijbewijs HALEN naar het rijbewijs HOUDEN.\n\nKlantgericht is niet "u vraagt, wij draaien". En het geldt niet alleen voor externe klanten: collega\'s zijn interne klanten. Daarom: "EKC, dat ben jij!"',
+          tekst: 'Stel: je bent 18 en wilt afrijden. Is de website duidelijk? Snap je welke stap je moet zetten? Klantreisregisseurs kijken door de ogen van de klant, over afdelingen heen, en ontwerpen samen met de divisies verbeteringen. Een succes: de rijscholenzoeker.\n\nDe klantreis verandert ook. Door vergrijzing verschuift de aandacht van het rijbewijs HALEN naar het rijbewijs HOUDEN.\n\nKlantgericht betekent: serieus luisteren naar wat de klant nodig heeft, iedereen eerlijk en gelijk behandelen, en meedenken over wat wél kan. En dat geldt niet alleen voor externe klanten: collega\'s zijn interne klanten. Daarom: "EKC, dat ben jij!"',
         },
         vindplaats: 'ekc_3/klantreis',
       },
