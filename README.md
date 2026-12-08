@@ -4,7 +4,7 @@ Een educatieve multiplayer browsergame in Habbo-stijl voor het **CBR Potentialpr
 Twee teams van vier leren in 15 minuten alles over **EKC** (Expertisecentrum Klant Contact) en
 **CCV** (Contactcommissie Vakbekwaamheid), met en tegen elkaar.
 
-> I&FZ heeft de toegangspassen verwisseld: Team EKC komt alleen in de CCV-kamers en Team CCV
+> Door een computerstoring bij ICT zijn de toegangspassen verwisseld: Team EKC komt alleen in de CCV-kamers en Team CCV
 > alleen in de EKC-kamers. De antwoorden die jij nodig hebt liggen dus precies daar waar jij níét
 > naar binnen kunt…
 
@@ -132,7 +132,7 @@ Wil je meer vindplaatsen: geef een meubel in `shared/world.js` een `id`.
 ## Kamers aanpassen 🛋
 
 `shared/world.js` beschrijft alle 19 kamers: receptie, twee gangen, 3 CCV-kamers, 3 EKC-kamers en
-de niet-in-scope afdelingen (Theorie, RG, RV, BBJZ, O&I, HR, I&FZ, IAD, F&C, IT), elk met de
+de niet-in-scope afdelingen (Theorie, RG, RV, BBJZ, O&I, HR, I&FZ, IAD, F&C, ICT), elk met de
 namen van het presentatieduo. Per kamer stel je in:
 
 - `w`, `h`: afmetingen in tegels

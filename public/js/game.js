@@ -111,11 +111,11 @@ function showReveal() {
     h('div', { class: 'kc-team' }, T.name.toUpperCase()),
     h('div', { class: 'kc-name' }, S.me.name),
     h('img', { class: 'kc-avatar px', src: avatarDataURL(S.me.look, S.team, 2, 'wave', 1) }),
-    h('div', { class: 'stamp' }, 'FOUTJE I&FZ', h('small', {}, `pas opent alleen de ${T.keyName}!`)));
+    h('div', { class: 'stamp' }, 'STORING ICT', h('small', {}, `pas opent alleen de ${T.keyName}!`)));
   const go = h('button', { class: 'btn gold big', disabled: true, onclick: closeReveal }, 'Naar de receptie ▶');
   setTimeout(() => { go.disabled = false; }, 2600);
   el.append(h('div', {}, card,
-    h('p', { class: 'reveal-text', html: `Jouw missie: leer alles over <b>${T.learns}</b> (${T.learnsFull}) en beantwoord de 10 vragen in je Opdrachtenboek.<br><br>Maar… I&amp;FZ heeft de passen verwisseld! Jouw pas opent alleen de <b>${T.keyName}</b>. Daar liggen de antwoorden voor <b>${O.name}</b>. Deel wat je vindt via de <b>Buizenpost</b> en verdien zo extra punten. Samen kom je verder!` }),
+    h('p', { class: 'reveal-text', html: `Jouw missie: leer alles over <b>${T.learns}</b> (${T.learnsFull}) en beantwoord de 10 vragen in je Opdrachtenboek.<br><br>Maar… door een computerstoring bij ICT zijn de passen verwisseld! Jouw pas opent alleen de <b>${T.keyName}</b>. Daar liggen de antwoorden voor <b>${O.name}</b>. Deel wat je vindt via de <b>Buizenpost</b> en verdien zo extra punten. Samen kom je verder!` }),
     h('div', { style: { textAlign: 'center', marginTop: '18px' } }, go)));
   setTimeout(() => sfx.fanfare(), 300);
   setTimeout(() => sfx.denied(), 1650);
@@ -351,7 +351,7 @@ function renderHelp(b) {
     h('h4', {}, '🎯 Het doel'),
     h('p', {}, T ? `Jij zit in ${T.name}. Jullie beantwoorden ${S.config.counts?.[S.team] || 10} vragen over ${T.learns} (${T.learnsFull}). Het team met de meeste punten na ${Math.round((S.config.durationMs || 900000) / 60000)} minuten wint.` : 'Je bent gast: je kunt rondkijken, maar niet meespelen.'),
     h('h4', {}, '🔑 Het probleem'),
-    h('p', {}, T ? `I&FZ heeft de toegangspassen verwisseld. Jouw pas opent alleen de ${T.keyName}. Daar liggen de infokaarten die ${O.name} nodig heeft – en zij hebben de jouwe.` : 'De passen van EKC en CCV zijn verwisseld. Oeps.'),
+    h('p', {}, T ? `Door een computerstoring bij ICT zijn de toegangspassen verwisseld. Jouw pas opent alleen de ${T.keyName}. Daar liggen de infokaarten die ${O.name} nodig heeft – en zij hebben de jouwe.` : 'De passen van EKC en CCV zijn verwisseld. Oeps.'),
     h('h4', {}, '🔎 Infokaarten zoeken'),
     h('p', {}, 'Objecten die glinsteren ✨ bevatten informatie. Klik erop: je avatar loopt ernaartoe en de infokaart komt in de Rugzak van je hele team. Een groen vinkje betekent: al gevonden door jullie team.'),
     h('h4', {}, '📮 Delen via de Buizenpost'),

@@ -52,7 +52,7 @@ export const ROOMS = [
       F('reception', 4, 3, { id: 'balie', info: { titel: 'Receptiebalie', tekst: 'Welkom in het Potential Pension! Hier checken alle gasten in.\n\nDe deuren naar de gangen gaan open zodra Joost & Ashley het startsein geven. Oefen tot die tijd gerust met lopen, zwaaien (typ o/) en dansen (typ /dans).' } }),
       W('plaque', 'R', 4, 48, { label: 'RECEPTIE' }),
       W('keyrack', 'R', 6.6, 30),
-      W('noticeboard', 'R', 0.3, 26, { id: 'prikbord', info: { titel: 'Mededeling van I&FZ', tekst: 'Beste gasten,\n\nBij het aanmaken van de toegangspassen is er iets misgegaan. De passen van EKC en CCV zijn omgewisseld: EKC\'ers kunnen alleen de CCV-kamers in en CCV\'ers alleen de EKC-kamers.\n\nWe lossen het op... na de presentatie. Werk dus maar samen!\n\nMet vriendelijke groet,\nI&FZ – Toegangsbeheer' } }),
+      W('noticeboard', 'R', 0.3, 26, { id: 'prikbord', info: { titel: 'Storingsmelding van ICT', tekst: 'Beste gasten,\n\nDoor een computerstoring is er iets misgegaan met de toegangspassen. De passen van EKC en CCV zijn omgewisseld: EKC\'ers kunnen alleen de CCV-kamers in en CCV\'ers alleen de EKC-kamers.\n\nWe lossen het op... na de presentatie. Werk dus maar samen!\n\nMet vriendelijke groet,\nICT – Servicedesk' } }),
       W('clock', 'R', 12.2, 46),
       W('window2', 'L', 1, 24),
       W('window2', 'L', 4.5, 24),
@@ -104,7 +104,7 @@ export const ROOMS = [
   },
   {
     id: 'gang_staf', name: 'Gang · Stafonderdelen', cat: 'Openbaar', zone: 'neutral', owner: 'Potential Pension',
-    desc: 'BBJZ, O&I, HR, I&FZ, IAD, F&C, EKC en IT.',
+    desc: 'BBJZ, O&I, HR, I&FZ, IAD, F&C, EKC en ICT.',
     w: 24, h: 6,
     floor: { style: 'wood', c1: '#a8703f', c2: '#94602f' },
     wall: { style: 'panel', c1: '#3f7a5a', c2: '#2d5c43', trim: '#d9c48a' },
@@ -117,7 +117,7 @@ export const ROOMS = [
       { id: 'iad', wall: 'R', t: 13, to: 'iad', toDoor: 'gang', label: 'IAD' },
       { id: 'fc', wall: 'R', t: 16, to: 'fc', toDoor: 'gang', label: 'F&C' },
       { id: 'ekc_1', wall: 'R', t: 19, to: 'ekc_1', toDoor: 'gang', label: 'EKC', zone: 'ekc' },
-      { id: 'it', wall: 'R', t: 22, to: 'it', toDoor: 'gang', label: 'IT' },
+      { id: 'it', wall: 'R', t: 22, to: 'it', toDoor: 'gang', label: 'ICT' },
     ],
     furni: [
       F('plant', 3, 0), F('plant', 9, 0), F('cooler', 15, 0), F('plant', 21, 0),
@@ -376,13 +376,13 @@ export const ROOMS = [
     ],
   },
   {
-    id: 'it', name: 'IT', cat: 'Stafonderdelen', zone: 'flavour', owner: 'Vivian & Muzeyyen',
+    id: 'it', name: 'ICT', cat: 'Stafonderdelen', zone: 'flavour', owner: 'Vivian & Muzeyyen',
     desc: 'Niet in scope vandaag.', w: 10, h: 8,
     floor: { style: 'tiles', c1: '#2a2f3a', c2: '#323846' },
     wall: { style: 'plain', c1: '#3b4254', c2: '#2a3040' },
     doors: [{ id: 'gang', wall: 'L', t: 2, to: 'gang_staf', toDoor: 'it', label: 'Gang' }],
     furni: [
-      scopeBord('Vivian & Muzeyyen', 'IT'),
+      scopeBord('Vivian & Muzeyyen', 'ICT'),
       F('server', 4, 0), F('server', 5, 0), F('server', 6, 0, { info: { titel: 'Serverkast', tekst: 'Status: alle lampjes knipperen. Dat is goed. Denken we.\n\nAl geprobeerd hem uit en weer aan te zetten?' } }), F('server', 7, 0),
       F('pcdesk', 2, 4), F('chair', 2, 5, { back: true }), F('pcdesk', 5, 4), F('chair', 5, 5, { back: true }),
       F('lavalamp', 9, 7), F('beanbag', 8, 5, { r: 1 }), W('tvscreen', 'L', 4.6, 26, { v: 'code' }),
@@ -413,12 +413,12 @@ export function canEnter(roomId, team, phase) {
   }
   if (r.zone === 'ccv' && team !== 'EKC') {
     return { ok: false, reason: team === 'CCV'
-      ? 'Piep! Je toegangspas werkt niet voor de CCV-vleugel. I&FZ heeft je een EKC-pas gegeven…'
+      ? 'Piep! Je toegangspas werkt niet voor de CCV-vleugel. Door een computerstoring bij ICT heb je een EKC-pas gekregen…'
       : 'Deze vleugel is alleen voor spelers met een pas.' };
   }
   if (r.zone === 'ekc' && team !== 'CCV') {
     return { ok: false, reason: team === 'EKC'
-      ? 'Piep! Je toegangspas werkt niet voor de EKC-vleugel. I&FZ heeft je een CCV-pas gegeven…'
+      ? 'Piep! Je toegangspas werkt niet voor de EKC-vleugel. Door een computerstoring bij ICT heb je een CCV-pas gekregen…'
       : 'Deze vleugel is alleen voor spelers met een pas.' };
   }
   return { ok: true };

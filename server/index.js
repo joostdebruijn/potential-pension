@@ -543,13 +543,13 @@ const BOT_LINES = {
     'Welkom in het Potential Pension! Klik op de vloer om te lopen.',
     'Typ o/ om te zwaaien of /dans om een dansje te doen!',
     'De deuren gaan open zodra Joost & Ashley het startsein geven.',
-    'Psst… I&FZ heeft de toegangspassen verwisseld. Oeps!',
+    'Psst… door een computerstoring bij ICT zijn de toegangspassen verwisseld. Oeps!',
     'Tip: meubels die glinsteren bevatten informatie. Klik erop!',
     'Deel infokaarten via de Buizenpost voor extra punten.',
     'Heb je de Navigator al gezien? Linksonder in de balk!',
     'Hier kun je je kleding nog aanpassen. Ga voor die retro look!',
   ],
-  kees: ['Niet rennen in de gang!', 'Wie heeft er weer koffie gemorst bij HR?', 'Ik heb hier ook nog ergens een sleutelbos…', 'Mooi weer vandaag, hè?', 'Zeg, wist jij dat EKC en CCV elkaars pasjes hebben?', 'Ik ben al 25 jaar conciërge hier. Wat ik allemaal niet gezien heb…'],
+  fred: ['Niet rennen in de gang!', 'Wie heeft er weer koffie gemorst bij HR?', 'Ik heb hier ook nog ergens een sleutelbos…', 'Mooi weer vandaag, hè?', 'Zeg, wist jij dat EKC en CCV elkaars pasjes hebben?', 'Ik ben al 25 jaar conciërge hier. Wat ik allemaal niet gezien heb…'],
   kat: ['Miauw.', '*spint*', 'Mrrrauw?', '*rekt zich uit*', 'Miauw! 🐟'],
 };
 function makeBot(id, name, motto, room, x, y, dir, kind, look, role) {
@@ -558,9 +558,9 @@ function makeBot(id, name, motto, room, x, y, dir, kind, look, role) {
   return p;
 }
 const bots = [
-  makeBot('bot-roos', 'Receptionist Roos', 'Altijd tot uw dienst!', 'lobby', 5, 2, 2, 'human', { skin: 1, hair: 3, hairColor: 2, shirt: 0, shirtStyle: 3, pants: 1, shoes: 0, acc: 4 }, 'receptionist'),
+  makeBot('bot-errol', 'Receptionist Errol', 'Altijd tot uw dienst!', 'lobby', 5, 2, 2, 'human', { skin: 1, hair: 0, hairColor: 2, shirt: 0, shirtStyle: 3, pants: 1, shoes: 0, acc: 4 }, 'receptionist'),
   makeBot('bot-kat', 'Pixel de Pensionkat', 'Ik woon hier gewoon.', 'lobby', 9, 8, 2, 'cat', { skin: 0, hairColor: 2 }, 'kat'),
-  makeBot('bot-kees', 'Conciërge Kees', 'Sleutels? Vraag het I&FZ.', 'gang_divisies', 8, 2, 2, 'human', { skin: 2, hair: 6, hairColor: 4, shirt: 4, shirtStyle: 0, pants: 0, shoes: 3, acc: 0 }, 'kees'),
+  makeBot('bot-fred', 'Conciërge Fred', 'Sleutels? Vraag het I&FZ.', 'gang_divisies', 8, 2, 2, 'human', { skin: 2, hair: 6, hairColor: 4, shirt: 4, shirtStyle: 0, pants: 0, shoes: 3, acc: 0 }, 'fred'),
 ];
 function botTick() {
   for (const b of bots) {
@@ -569,7 +569,7 @@ function botTick() {
       const t = randomFreeTile(g); if (t) walkTo(b, t.x, t.y);
       if (Math.random() < 0.1) setTimeout(() => doAction(b, 'sit'), 4000);
     }
-    if (b.role === 'kees' && !b.path.length && Math.random() < 0.2) {
+    if (b.role === 'fred' && !b.path.length && Math.random() < 0.2) {
       if (Math.random() < 0.08) enterRoom(b, b.room === 'gang_divisies' ? 'gang_staf' : 'gang_divisies');
       else { const t = randomFreeTile(g); if (t) walkTo(b, t.x, t.y); }
     }
