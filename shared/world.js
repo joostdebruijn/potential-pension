@@ -11,16 +11,29 @@
 export const TEAMS = {
   CCV: {
     id: 'CCV', name: 'Team CCV', short: 'CCV', color: '#ff8a2a', dark: '#b4501a', light: '#ffd2a8',
-    learns: 'CCV', learnsFull: 'Contactcommissie Vakbekwaamheid',
+    // Geen learnsFull: het CBR communiceert de voluit-naam (Contactcommissie Chauffeurs
+    // Vakbekwaamheid) niet meer naar buiten; CCV is een merk. Zie ook de vraag in content/inhoud.js.
+    learns: 'CCV',
     keyZone: 'ekc', keyName: 'EKC-vleugel',
   },
   EKC: {
     id: 'EKC', name: 'Team EKC', short: 'EKC', color: '#2fb4ff', dark: '#1a64a8', light: '#b8e6ff',
-    learns: 'EKC', learnsFull: 'Expertisecentrum Klant Contact',
+    learns: 'EKC', learnsFull: 'Expertisecentrum Klant en Communicatie',
     keyZone: 'ccv', keyName: 'CCV-vleugel',
   },
 };
 export const otherTeam = (t) => (t === 'CCV' ? 'EKC' : 'CCV');
+
+// Buitenkamers (floor.style 'terrain'): welk soort ondergrond ligt er op tegel (x,y)?
+// De laatste area in de lijst wint. Water is niet beloopbaar (een steiger erover wel).
+export function terrainAt(floor, x, y) {
+  const areas = floor?.areas || [];
+  for (let i = areas.length - 1; i >= 0; i--) {
+    const a = areas[i];
+    if (x >= a.x && x < a.x + a.w && y >= a.y && y < a.y + a.h) return a.kind;
+  }
+  return 'grass';
+}
 
 const F = (type, x, y, o = {}) => ({ type, x, y, ...o });
 const W = (type, wall, t, z, o = {}) => ({ type, wall, t, z, ...o });
@@ -51,12 +64,12 @@ export const ROOMS = [
     furni: [
       F('reception', 4, 3, { id: 'balie', info: { titel: 'Receptiebalie', tekst: 'Welkom in het Potential Pension! Hier checken alle gasten in.\n\nDe deuren naar de gangen gaan open zodra Joost & Ashley het startsein geven. Oefen tot die tijd gerust met lopen, zwaaien (typ o/) en dansen (typ /dans).' } }),
       W('plaque', 'R', 4, 48, { label: 'RECEPTIE' }),
-      W('keyrack', 'R', 6.6, 30),
+      W('keyrack', 'R', 6, 22),
       W('noticeboard', 'R', 0.3, 26, { id: 'prikbord', info: { titel: 'Storingsmelding van ICT', tekst: 'Beste gasten,\n\nDoor een computerstoring is er iets misgegaan met de toegangspassen. De passen van EKC en CCV zijn omgewisseld: EKC\'ers kunnen alleen de CCV-kamers in en CCV\'ers alleen de EKC-kamers.\n\nWe lossen het op... na de presentatie. Werk dus maar samen!\n\nMet vriendelijke groet,\nICT – Servicedesk' } }),
-      W('clock', 'R', 12.2, 46),
+      W('clock', 'R', 13.1, 46),
       W('window2', 'L', 1, 24),
       W('window2', 'L', 4.5, 24),
-      W('painting', 'R', 8.2, 34),
+      W('painting', 'R', 11.8, 30), // naast de Divisies-deur, niet achter de snoepautomaat
       F('sofa', 0, 2, { r: 1 }),
       F('table', 1, 4),
       F('armchair', 0, 5, { r: 0 }),
@@ -124,7 +137,7 @@ export const ROOMS = [
       W('poster', 'R', 5.9, 28, { v: 'motiv' }), W('poster', 'R', 11.9, 28, { v: 'chart' }), W('poster', 'R', 17.9, 28, { v: 'cbr' }),
       W('window', 'L', 4, 26),
       F('bench', 5, 5), F('bench', 14, 5), F('palm', 23, 5), F('lamp', 0, 5),
-      F('copier', 23, 0),
+      F('copier', 8, 0), // tussen de deuren van O&I en HR (niet meer over de deurmat van ICT)
     ],
   },
 
@@ -139,16 +152,17 @@ export const ROOMS = [
       { id: 'gang', wall: 'L', t: 2, to: 'gang_divisies', toDoor: 'ccv_1', label: 'Gang' },
       { id: 'ccv_2', wall: 'R', t: 3, to: 'ccv_2', toDoor: 'ccv_1', label: 'Archief', zone: 'ccv' },
       { id: 'ccv_3', wall: 'R', t: 8, to: 'ccv_3', toDoor: 'ccv_1', label: 'Kantoortuin', zone: 'ccv' },
+      { id: 'ccv_4', wall: 'L', t: 7, to: 'ccv_4', toDoor: 'ccv_1', label: 'Examenterrein', zone: 'ccv' },
     ],
     furni: [
-      W('plaque', 'R', 0.3, 50, { label: 'EXAMENZAAL' }),
+      W('plaque', 'R', 0.3, 62, { label: 'EXAMENZAAL' }), // boven het deurlabel van het Archief
       W('projscreen', 'R', 4.6, 20, { id: 'scherm' }),
       W('banner', 'L', 5, 30, { v: 'CCV' }),
-      W('clock', 'L', 7, 44),
-      F('lectern', 9, 2, { id: 'katheder' }),
-      F('schooldesk', 3, 5), F('schooldesk', 5, 5), F('schooldesk', 7, 5, { id: 'examenplek' }),
+      W('clock', 'L', 9, 44),
+      F('lectern', 9, 2, { info: { titel: 'Katheder', tekst: 'Hier wordt de theorie uitgelegd. Maar CCV is vooral een buitenmens: de praktijk vind je op het Examenterrein.' } }),
+      F('schooldesk', 3, 5), F('schooldesk', 5, 5), F('schooldesk', 7, 5),
       F('schooldesk', 3, 7), F('schooldesk', 5, 7), F('schooldesk', 7, 7),
-      F('trophy', 0, 8, { id: 'prijzenkast', r: 1 }),
+      F('trophy', 0, 8, { r: 1 }),
       F('plant', 11, 0), F('plant', 0, 0), F('palm', 11, 9),
       F('cabinet', 0, 5),
     ],
@@ -191,22 +205,49 @@ export const ROOMS = [
     ],
   },
 
+  {
+    id: 'ccv_4', name: 'CCV · Examenterrein', cat: 'CCV-vleugel', zone: 'ccv', owner: 'Joost & Ashley',
+    desc: 'Naar buiten! Vrachtwagens, bussen, trekkers en zelfs een boot: CCV examineert het allemaal.',
+    w: 14, h: 10,
+    floor: {
+      style: 'terrain', c1: '#5fae4a', c2: '#519b3f',
+      areas: [
+        { kind: 'asphalt', x: 0, y: 0, w: 11, h: 6 },
+        { kind: 'water', x: 10, y: 5, w: 4, h: 5 },
+        { kind: 'planks', x: 10, y: 7, w: 3, h: 1 }, // steiger
+      ],
+    },
+    wall: { style: 'sky', c1: '#8fd0ff' },
+    doors: [{ id: 'ccv_1', wall: 'L', t: 2, to: 'ccv_1', toDoor: 'ccv_4', label: 'Examenzaal' }],
+    furni: [
+      W('plaque', 'R', 0.3, 50, { label: 'CCV EXAMENTERREIN' }),
+      F('truck', 3, 1, { id: 'vrachtwagen' }),
+      F('bus', 3, 4, { info: { titel: 'Touringcar', tekst: 'Ook buschauffeurs doen examen bij CCV. Inclusief een rondje met de bus mét aanhanger.' } }),
+      F('trafficlight', 10, 0),
+      F('cone', 8, 1), F('cone', 9, 3), F('cone', 8, 5),
+      F('tractor', 2, 7, { id: 'trekker' }),
+      F('boat', 11, 8, { id: 'boot' }),
+      F('bench', 5, 8, { info: { titel: 'Wachtbank', tekst: 'Hier wachten kandidaten op hun examinator. Zenuwen gratis bij de prijs inbegrepen.' } }),
+      F('tree', 0, 6), F('tree', 7, 9), F('tree', 12, 0), F('tree', 13, 2), F('plant', 0, 9),
+    ],
+  },
+
   // ------------------------------------------------------------------ EKC-VLEUGEL
   {
-    id: 'ekc_1', name: 'EKC · Klantcontactcentrum', cat: 'EKC-vleugel', zone: 'ekc', owner: 'Joost & Ashley',
+    id: 'ekc_1', name: 'EKC · Klantenservice', cat: 'EKC-vleugel', zone: 'ekc', owner: 'Joost & Ashley',
     desc: 'Het bruisende hart van EKC. Alleen toegankelijk met een (verkeerde) CCV-pas…',
     w: 12, h: 10,
     floor: { style: 'carpet', c1: '#2b7c8f', c2: '#256b7c' },
     wall: { style: 'wainscot', c1: '#9fd9ff', c2: '#2f74b5', trim: '#e6f6ff' },
     doors: [
       { id: 'gang', wall: 'L', t: 2, to: 'gang_staf', toDoor: 'ekc_1', label: 'Gang' },
-      { id: 'ekc_2', wall: 'R', t: 3, to: 'ekc_2', toDoor: 'ekc_1', label: 'Kennisbank', zone: 'ekc' },
-      { id: 'ekc_3', wall: 'R', t: 8, to: 'ekc_3', toDoor: 'ekc_1', label: 'Teamkamer', zone: 'ekc' },
+      { id: 'ekc_2', wall: 'R', t: 3, to: 'ekc_2', toDoor: 'ekc_1', label: 'Communicatie', zone: 'ekc' },
+      { id: 'ekc_3', wall: 'R', t: 8, to: 'ekc_3', toDoor: 'ekc_1', label: 'Klantreislab', zone: 'ekc' },
     ],
     furni: [
-      W('plaque', 'R', 0.3, 50, { label: 'KLANTCONTACT' }),
-      W('tvscreen', 'R', 5, 26, { id: 'dashboard', v: 'queue' }),
-      W('banner', 'L', 5, 30, { v: 'EKC' }),
+      W('plaque', 'L', 3.8, 62, { label: 'KLANTENSERVICE' }), // linkermuur: rechts zitten twee deuren met brede labels
+      W('tvscreen', 'R', 5, 18, { id: 'dashboard', v: 'queue' }), // onder de deurlabels
+      W('banner', 'L', 5, 20, { v: 'EKC' }),
       W('wallphone', 'L', 6.4, 26, { id: 'wandtelefoon' }),
       F('callcenter', 3, 4), F('chair', 3, 5, { back: true }),
       F('callcenter', 6, 4), F('chair', 6, 5, { back: true }),
@@ -217,37 +258,53 @@ export const ROOMS = [
     ],
   },
   {
-    id: 'ekc_2', name: 'EKC · Kennisbank', cat: 'EKC-vleugel', zone: 'ekc', owner: 'Joost & Ashley',
-    desc: 'Alle antwoorden op alle klantvragen. Bijna.',
+    id: 'ekc_2', name: 'EKC · Communicatie', cat: 'EKC-vleugel', zone: 'ekc', owner: 'Joost & Ashley',
+    desc: 'De newsroom van het CBR: van redactieplanning tot campagne. On air!',
     w: 10, h: 8,
-    floor: { style: 'wood', c1: '#b9824e', c2: '#a8723f' },
+    floor: { style: 'carpet', c1: '#3a3f4b', c2: '#333844' },
     wall: { style: 'wainscot', c1: '#3f6fa8', c2: '#24426a', trim: '#cfe3ff' },
-    doors: [{ id: 'ekc_1', wall: 'L', t: 2, to: 'ekc_1', toDoor: 'ekc_2', label: 'Klantcontact' }],
+    doors: [{ id: 'ekc_1', wall: 'L', t: 2, to: 'ekc_1', toDoor: 'ekc_2', label: 'Klantenservice' }],
     furni: [
-      W('plaque', 'R', 0.2, 52, { label: 'EKC KENNISBANK' }),
-      F('bookshelf', 1, 0), F('bookshelf', 4, 0, { id: 'boekenkast' }), F('bookshelf', 7, 0),
-      F('bookshelf', 0, 4, { r: 1 }),
-      W('noticeboard', 'L', 5.6, 26, { id: 'prikbord' }),
-      F('pcdesk', 5, 4, { id: 'computer' }), F('chair', 5, 5, { back: true }),
-      F('armchair', 2, 3), F('lamp', 2, 2), F('armchair', 8, 6, { r: 1 }), F('table', 8, 5),
-      F('plant', 9, 7), F('rug', 1, 5, { v: 'blue' }),
+      W('plaque', 'R', 0.2, 52, { label: 'EKC COMMUNICATIE' }),
+      W('tvscreen', 'R', 5, 22, { v: 'news', info: { titel: 'Live', tekst: 'Op het scherm: het laatste CBR-nieuws. De redactie houdt alles in de gaten, van reputatie tot interne berichten.' } }),
+      W('plaque', 'R', 7.3, 52, { label: 'ON AIR' }),
+      W('clock', 'R', 1.6, 30), W('clock', 'R', 2.6, 30),
+      W('noticeboard', 'L', 4.4, 26, { id: 'prikbord' }),
+      W('poster', 'L', 6.8, 28, { id: 'campagne', v: 'campagne' }),
+      F('pcdesk', 2, 3), F('chair', 2, 4, { back: true }),
+      F('pcdesk', 4, 3), F('chair', 4, 4, { back: true }),
+      F('pcdesk', 2, 6), F('chair', 2, 7, { back: true }),
+      F('meeting', 7, 4, { id: 'overleg' }), F('chair', 7, 3, { r: 1 }), F('chair', 8, 3, { r: 1 }), F('chair', 6, 4), F('chair', 6, 5),
+      F('table', 9, 5, { cake: true, info: { titel: 'Taart!', tekst: 'Proefbakken voor de 100ste verjaardag van het CBR. De redactie vindt dat het merk ook op de taart moet kloppen.' } }),
+      F('lamp', 9, 1), F('lamp', 5, 7),
+      F('copier', 0, 7), F('plant', 9, 7), F('coffee', 9, 0),
     ],
   },
   {
-    id: 'ekc_3', name: 'EKC · Teamkamer', cat: 'EKC-vleugel', zone: 'ekc', owner: 'Joost & Ashley',
-    desc: 'Even bijkomen tussen twee gesprekken door.',
+    id: 'ekc_3', name: 'EKC · Klantreislab', cat: 'EKC-vleugel', zone: 'ekc', owner: 'Joost & Ashley',
+    desc: 'Hier kijkt EKC door de ogen van de klant. Post-its verplicht.',
     w: 12, h: 9,
     floor: { style: 'checker', c1: '#f1f1ea', c2: '#9fcbe0' },
     wall: { style: 'dots', c1: '#d8efff', c2: '#a9d6f5' },
-    doors: [{ id: 'ekc_1', wall: 'L', t: 2, to: 'ekc_1', toDoor: 'ekc_3', label: 'Klantcontact' }],
+    doors: [{ id: 'ekc_1', wall: 'L', t: 2, to: 'ekc_1', toDoor: 'ekc_3', label: 'Klantenservice' }],
     furni: [
-      W('plaque', 'R', 0.2, 52, { label: 'EKC TEAMKAMER' }),
-      F('counter', 2, 0), F('fridge', 4, 0), F('coffee', 5, 0, { id: 'koffie' }),
-      F('aquarium', 9, 0, { id: 'aquarium' }),
-      W('window2', 'L', 4.6, 26), W('poster', 'R', 6.6, 28, { v: 'motiv' }),
-      F('sofa', 5, 4), F('table', 5, 5), F('table', 6, 5, { id: 'taart', cake: true }),
-      F('beanbag', 2, 6), F('beanbag', 3, 7, { r: 1 }), F('lavalamp', 0, 8),
-      F('plant', 0, 0), F('palm', 11, 8), F('armchair', 9, 6, { r: 1 }),
+      W('plaque', 'R', 0.2, 52, { label: 'EKC KLANTREISLAB' }),
+      W('whiteboard', 'R', 4.6, 24, { id: 'klantreis' }),
+      W('poster', 'R', 7.6, 28, { id: 'klantbelofte', v: 'chart' }),
+      W('poster', 'R', 9, 28, { v: 'employee', info: { titel: 'EKC, dat ben jij!', tekst: 'Klantgericht werken geldt niet alleen voor externe klanten. Collega\'s zijn ook klanten.' } }),
+      W('window2', 'L', 4.6, 26),
+      W('noticeboard', 'L', 6.8, 26, { info: { titel: 'Post-its', tekst: 'Stap 1: rijbewijs aanvragen. Stap 2: … nou ja, wat is eigenlijk stap 2? Daar zoekt het Klantreislab het fijne van uit.' } }),
+      // brainstormtafel: twee stoelen achter en twee voor (met de rug naar je toe), tegenover elkaar
+      F('meeting', 5, 3),
+      F('chair', 5, 2, { r: 1 }), F('chair', 6, 2, { r: 1 }),
+      F('chair', 5, 5, { back: true }), F('chair', 6, 5, { back: true }),
+      F('pcdesk', 9, 5, { id: 'computer' }), F('chair', 9, 6, { back: true }),
+      F('magnifier', 9, 2, { info: { titel: 'Vergrootglas', tekst: 'Voor het echte klantinzicht kijk je net even beter.' } }),
+      // loungehoek: bijzettafeltje op de hoek van het kleed, de zitplekken staan ernaast en kijken naar de tafel
+      F('rug', 2, 6, { v: 'blue' }), F('table', 2, 6),
+      F('beanbag', 1, 6, { v: 'blue' }), F('beanbag', 1, 7, { v: 'red' }), F('armchair', 2, 5, { r: 1 }),
+      F('lavalamp', 0, 8),
+      F('plant', 0, 0), F('cooler', 11, 0), F('palm', 11, 8),
     ],
   },
 

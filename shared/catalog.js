@@ -59,6 +59,11 @@ export const CATALOG = {
   trophy:      { name: 'Prijzenkast', w: 1, d: 1 },
   printer3d:   { name: 'Uitvindmachine', w: 1, d: 1, anim: 4 },
   phonebooth:  { name: 'Belcel', w: 1, d: 1 },
+  truck:       { name: 'Vrachtwagen', w: 4, d: 2 },
+  bus:         { name: 'Bus', w: 4, d: 2 },
+  tractor:     { name: 'Trekker', w: 2, d: 2 },
+  boat:        { name: 'Boot', w: 3, d: 2, anim: 4 },
+  tree:        { name: 'Boom', w: 1, d: 1 },
 
   // ---------- muur ----------
   window:      { name: 'Raam', wall: true, len: 1 },

@@ -1,5 +1,5 @@
 // Looproutes: welke tegels zijn vrij, en A*-padvinden (8 richtingen).
-import { ROOMS } from '../shared/world.js';
+import { ROOMS, terrainAt } from '../shared/world.js';
 import { meta, footprint, seatDirOf } from '../shared/catalog.js';
 
 const grids = new Map(); // `${roomId}|${locked}` -> grid
@@ -26,6 +26,9 @@ export function getGrid(roomId, lobbyLocked) {
       if (m.seat) g.seat.set(i, seatDirOf(f));
       else if (!m.walk) g.block[i] = 1;
     }
+  }
+  if (room.floor?.style === 'terrain') {
+    for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) if (terrainAt(room.floor, x, y) === 'water') g.block[y * room.w + x] = 1;
   }
   for (const d of room.doors) g.door.set(d.tile.y * room.w + d.tile.x, d);
   grids.set(k, g);

@@ -8,10 +8,12 @@ export class HotelView {
   constructor(canvas, neonEl) {
     this.cv = canvas; this.ctx = canvas.getContext('2d');
     this.neon = neonEl;
+    // De weg ligt op y 6..8 (middenstreep op 7, stoepen op 5 en 8). Rechts rijden:
+    // naar rechts (+x) op de baan aan de voorkant (7.5), naar links op de achterste baan (6.5).
     this.cars = [
-      { x: -14, lane: 6.1, v: 2.4, col: '#f4f4f2', l: true },
-      { x: 4, lane: 6.9, v: -3.1, col: '#e8384f' },
-      { x: 18, lane: 6.1, v: 2.0, col: '#2f8fff' },
+      { x: -14, lane: 7.5, v: 2.4, col: '#f4f4f2', l: true },
+      { x: 4, lane: 6.5, v: -3.1, col: '#e8384f' },
+      { x: 18, lane: 7.5, v: 2.0, col: '#2f8fff' },
     ];
     this.walkers = [];
     this.running = true;
@@ -108,7 +110,8 @@ export class HotelView {
     for (let i = 0; i < 6; i++) box(x, 1.4 + i * 0.37, 4.2, 30, 0.37, 1.2, 3, i % 2 ? '#f2f0ea' : '#c8343a', { outline: '#3a1a1a' });
     // lantaarns en planten
     for (const tx of [1.1, 3.9]) { box(x, tx, 4.8, 0, 0.2, 0.2, 18, '#2a2a30'); box(x, tx - 0.05, 4.75, 18, 0.3, 0.3, 6, '#ffe08a', { outline: '#8a6a1a' }); }
-    for (const [tx, ty] of [[-0.8, 3.5], [5.6, 0.3], [5.6, 2.2], [-0.8, 1.2]]) this.tree(x, tx, ty);
+    // alleen bomen vóór of naast het gebouw: wat erachter staat zou over de gevel heen getekend worden
+    for (const [tx, ty] of [[-0.8, 3.5], [5.6, 0.3], [5.6, 2.2], [5.6, 4.0]]) this.tree(x, tx, ty);
   }
   tree(x, tx, ty) {
     box(x, tx + 0.4, ty + 0.4, 0, 0.2, 0.2, 14, '#5a3a1a');
@@ -140,17 +143,11 @@ export class HotelView {
     }
     c.save(); c.translate(this.ox, this.oy);
     this.drawWindows(c, now);
-    // auto's
-    for (const car of this.cars) {
-      car.x += car.v * dt;
-      if (car.x > 24) car.x = -18; if (car.x < -18) car.x = 24;
-      this.drawCar(c, car);
-    }
-    // voetgangers die inchecken
+    // voetgangers die inchecken (lopen over de achterste stoep, dus vóór de auto's tekenen)
     if (!this.nextWalker || now > this.nextWalker) {
       this.nextWalker = now + 2500 + Math.random() * 3500;
       const fromLeft = Math.random() < 0.5;
-      this.walkers.push({ x: fromLeft ? -12 : 16, y: 5.4, tx: 2.5, look: randomLook(), phase: 0 });
+      this.walkers.push({ x: fromLeft ? -12 : 16, y: 5.0, tx: 2.5, look: randomLook(), phase: 0 }); // midden op de stoep (y 5..6)
     }
     this.walkers = this.walkers.filter((w) => {
       const sp = 1.6 * dt;
@@ -162,6 +159,12 @@ export class HotelView {
       c.drawImage(s.canvas, Math.round(sx - s.ax), Math.round(sy - s.ay));
       return true;
     });
+    // auto's: achterste baan eerst
+    for (const car of [...this.cars].sort((a, b) => a.lane - b.lane)) {
+      car.x += car.v * dt;
+      if (car.x > 24) car.x = -18; if (car.x < -18) car.x = 24;
+      this.drawCar(c, car);
+    }
     c.restore();
     requestAnimationFrame((t) => this.loop(t));
   }

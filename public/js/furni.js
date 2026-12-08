@@ -55,6 +55,15 @@ function plantLeaves(g, cx, cy, z, col, n = 7, spread = 0.32, seed = 1) {
   g.B(cx - 0.1, cy - 0.1, z + 10, 0.2, 0.2, 8, shade(col, 1.1), { outline: shade(col, 0.45) });
 }
 
+// Rond wiel in het vlak y (zichtbaar linksvoor), middelpunt cx, straal r pixels
+function wheel(g, cx, y, r, rim = '#9aa3ad') {
+  const ring = (rr, col) => g.poly(Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 16) * Math.PI * 2;
+    return P(cx + (Math.cos(a) * rr) / 17.9, y, r + Math.sin(a) * rr);
+  }), col);
+  ring(r + 1, '#0e0e10'); ring(r, '#1a1a1e'); ring(r * 0.5, rim); ring(r * 0.2, shade(rim, 0.6));
+}
+
 // ===================================================================== VLOER
 export const DRAW = {
   desk(g) {
@@ -117,7 +126,9 @@ export const DRAW = {
     for (let i = 1; i < 4; i++) g.T(0.02, 0.22 + i * 0.14, 11, 1.96, 0.01, WOOD_D);
   },
   beanbag(g, o) {
-    const c = ['#e8384f', '#ffd23a', '#2fb4ff', '#9a4bd8'][Math.floor(hash(o.f?.x || 1, o.f?.y || 2) * 4)];
+    // kleur vast te zetten met v: 'red' | 'yellow' | 'blue' | 'purple', anders afhankelijk van de plek
+    const COLS = { red: '#e8384f', yellow: '#ffd23a', blue: '#2fb4ff', purple: '#9a4bd8' };
+    const c = COLS[o.v] || Object.values(COLS)[Math.floor(hash(o.f?.x || 1, o.f?.y || 2) * 4)];
     g.B(0.12, 0.12, 0, 0.76, 0.76, 7, c);
     g.B(0.12, 0.12, 7, 0.3, 0.76, 9, c);
     g.B(0.42, 0.18, 7, 0.4, 0.64, 2, shade(c, 1.2));
@@ -273,6 +284,83 @@ export const DRAW = {
     // L-bord op het dak
     g.B(1.35, 0.92, 35, 0.44, 0.12, 11, '#2a4fd8', { top: '#5a7aff' });
     g.wtext(1.57, 1.04, 41, 'L', '#ffffff');
+  },
+  // ---------- examenterrein (CCV) ----------
+  // (wielen: zie wheel() onderaan dit object)
+  truck(g) { // trekker-oplegger, cabine vooraan (+x)
+    const CAB = '#ff8a2a', BOX = '#f4f4f2';
+    for (const x of [0.6, 1.3, 3.5]) wheel(g, x, 0.25, 6);
+    g.B(0.05, 0.6, 6, 2.95, 0.8, 3, DARK); // chassis
+    g.B(0.05, 0.25, 9, 2.85, 1.5, 32, BOX);
+    g.FY(0.05, 1.75, 13, 2.85, 4, CAB);
+    g.FY(0.05, 1.75, 37, 2.85, 2, CAB);
+    g.wtext(1.45, 1.75, 27, 'CCV', CAB, 2);
+    g.FX(2.9, 0.25, 9, 1.5, 32, shade(BOX, 0.85));
+    g.B(3.0, 0.28, 6, 0.95, 1.44, 26, CAB);
+    g.FX(3.95, 0.36, 19, 1.28, 10, '#5aa8d8'); g.FX(3.95, 0.42, 26, 0.35, 2, '#bfe6ff');
+    g.FY(3.15, 1.72, 19, 0.55, 9, '#5aa8d8');
+    g.FX(3.95, 0.55, 8, 0.9, 7, '#3a3a40'); for (let i = 0; i < 3; i++) g.FX(3.95, 0.6, 9 + i * 2, 0.8, 1, '#6a6a72');
+    g.FX(3.95, 0.32, 9, 0.2, 3, '#fff6a0'); g.FX(3.95, 1.48, 9, 0.2, 3, '#fff6a0');
+    g.B(3.0, 0.3, 32, 0.9, 1.4, 3, shade(CAB, 0.85)); // dakspoiler
+    g.B(2.95, 0.3, 26, 0.06, 0.06, 12, '#c0c0c8'); // uitlaat
+    for (const x of [0.6, 1.3, 3.5]) wheel(g, x, 1.8, 6);
+  },
+  bus(g) { // touringcar
+    const BODY = '#f4f4f2', STRIPE = '#2a6fd8';
+    for (const x of [0.75, 3.15]) wheel(g, x, 0.25, 6);
+    g.B(0.05, 0.25, 5, 3.9, 1.5, 34, BODY);
+    g.FY(0.05, 1.75, 9, 3.9, 3, STRIPE);
+    for (let i = 0; i < 6; i++) g.FY(0.25 + i * 0.58, 1.75, 21, 0.48, 12, '#5aa8d8');
+    g.FY(0.05, 1.75, 34, 3.9, 2, STRIPE);
+    g.FX(3.95, 0.3, 18, 1.4, 17, '#5aa8d8'); g.FX(3.95, 0.4, 30, 0.4, 2, '#bfe6ff');
+    g.FX(3.95, 0.3, 8, 0.22, 3, '#fff6a0'); g.FX(3.95, 1.48, 8, 0.22, 3, '#fff6a0');
+    g.FX(3.95, 0.7, 34, 0.6, 3, '#1a1a22'); // lijnbord
+    g.FY(3.35, 1.75, 6, 0.45, 26, shade(BODY, 0.8)); // deur
+    for (const x of [0.75, 3.15]) wheel(g, x, 1.8, 6);
+  },
+  tractor(g) { // trekker, motorkap vooraan (+x)
+    const BODY = '#3fa04a', BODY_D = '#2a6a2a', RIM = '#ffd23a';
+    // Maatvoering: romp en motorkap zijn even hoog (bovenkant TOP), even breed en
+    // sluiten op x = CX op elkaar aan; de cabine staat precies op de romp.
+    const TOP = 19, CAB = 13, X0 = 0.2, CX = 1.0, XF = 1.9, Y0 = 0.6, Y1 = 1.4;
+    const tyre = (cx, y, r) => { wheel(g, cx, y - 0.14, r, '#0e0e10'); wheel(g, cx, y, r, RIM); };
+    tyre(0.55, 0.4, 9); tyre(1.6, 0.5, 5);                                         // wielen aan de verre kant
+    g.B(0.3, 0.75, 4, 1.55, 0.5, 4, DARK);                                           // chassis
+    g.B(X0, Y0, 8, CX - X0, Y1 - Y0, TOP - 8, BODY, { outline: BODY_D });            // romp onder de cabine
+    g.B(CX, Y0 + 0.05, 8, XF - CX, Y1 - Y0 - 0.1, TOP - 8 - 1, BODY, { outline: BODY_D }); // motorkap
+    g.FX(XF, Y0 + 0.12, 9, Y1 - Y0 - 0.24, 7, '#1f3a22');                           // grille
+    for (let i = 0; i < 3; i++) g.FX(XF, Y0 + 0.16, 10 + i * 2, Y1 - Y0 - 0.32, 1, '#4a7a4a');
+    g.FX(XF, Y0 + 0.06, 14, 0.1, 2, '#fff6a0'); g.FX(XF, Y1 - 0.16, 14, 0.1, 2, '#fff6a0'); // koplampen
+    g.B(1.35, 0.85, TOP - 1, 0.07, 0.07, 14, DARK);                                  // uitlaat
+    // cabine: glas tussen vier stijlen, met stoel en stuur zichtbaar
+    g.B(0.4, 0.8, TOP, 0.3, 0.4, 4, '#2e2f38'); g.B(0.35, 0.8, TOP + 4, 0.08, 0.4, 6, '#2e2f38');
+    g.B(0.82, 0.95, TOP, 0.06, 0.06, 5, DARK); g.B(0.72, 0.9, TOP + 5, 0.2, 0.2, 1, DARK);
+    const P4 = [[X0, Y0], [CX - 0.08, Y0], [X0, Y1 - 0.08], [CX - 0.08, Y1 - 0.08]];
+    for (const [px, py] of P4) g.B(px, py, TOP, 0.08, 0.08, CAB, BODY_D, { outline: false });
+    g.FY(X0 + 0.08, Y1, TOP, CX - X0 - 0.16, CAB, 'rgba(190,230,255,0.35)');
+    g.FX(CX, Y0 + 0.08, TOP, Y1 - Y0 - 0.16, CAB, 'rgba(190,230,255,0.45)');
+    g.B(X0 - 0.04, Y0 - 0.04, TOP + CAB, CX - X0 + 0.08, Y1 - Y0 + 0.08, 3, BODY, { outline: BODY_D }); // dak
+    g.B(0.15, Y1, 16, 0.8, 0.2, 2, BODY_D);                                         // spatbord achter
+    tyre(0.55, 1.75, 9); tyre(1.6, 1.5, 5);                                          // wielen aan de nabije kant
+  },
+  boat(g, o) { // dobbert zachtjes op het water
+    const z = [0, 1, 2, 1][o.frame % 4];
+    const HULL = '#f4f4f2', RED = '#e8384f';
+    g.poly([P(2.6, 0.35, z), P(2.98, 1.0, z), P(2.6, 1.65, z), P(2.6, 1.65, z + 9), P(2.98, 1.0, z + 10), P(2.6, 0.35, z + 9)], shade(HULL, 0.78));
+    g.B(0.15, 0.35, z, 2.45, 1.3, 9, HULL);
+    g.FY(0.15, 1.65, z, 2.45, 3, RED);
+    g.poly([P(2.6, 0.35, z + 9), P(2.98, 1.0, z + 10), P(2.6, 1.65, z + 9)], shade(HULL, 1.1));
+    g.B(0.75, 0.6, z + 9, 1.05, 0.8, 11, WHITE);
+    g.FY(0.9, 1.4, z + 13, 0.75, 5, '#5aa8d8'); g.FX(1.8, 0.7, z + 13, 0.6, 5, '#5aa8d8');
+    g.B(0.7, 0.55, z + 20, 1.15, 0.9, 2, '#2a6fd8');
+    g.B(1.2, 0.95, z + 22, 0.06, 0.06, 18, '#c0c0c8'); // antenne/mast
+    g.B(1.26, 0.95, z + 34, 0.25, 0.03, 4, '#ff8a2a'); // vlaggetje
+    g.FY(0.35, 1.65, z + 4, 0.25, 4, '#ff6a1a'); // reddingsboei
+  },
+  tree(g) {
+    g.B(0.42, 0.42, 0, 0.16, 0.16, 16, WOOD_D);
+    plantLeaves(g, 0.5, 0.5, 14, '#3f8f3a', 9, 0.38, 2);
+    plantLeaves(g, 0.5, 0.5, 22, '#4fa848', 6, 0.26, 5);
   },
   cone(g) {
     g.B(0.25, 0.25, 0, 0.5, 0.5, 2, '#ff6a1a');
@@ -542,6 +630,12 @@ const WD = {
       F(0.04, 0, 0.6, 26, '#ffe9a0');
       F(0.2, 8, 0.28, 12, '#f1c27d'); F(0.2, 17, 0.28, 4, '#5a3820'); F(0.16, 3, 0.36, 6, '#2fb4ff');
       F(0.5, 20, 0.06, 4, '#e8384f');
+    } else if (v === 'campagne') { // campagneposter: megafoon op CBR-roze
+      F(0.04, 0, 0.6, 26, '#ff5a8a');
+      F(0.04, 0, 0.6, 5, '#1a64a8');
+      F(0.1, 12, 0.08, 5, DARK); F(0.18, 11, 0.08, 7, '#ffd23a'); F(0.26, 10, 0.08, 9, '#ffd23a'); F(0.34, 9, 0.08, 11, '#ffd23a');
+      F(0.46, 12, 0.04, 5, WHITE); F(0.53, 10, 0.04, 9, WHITE);
+      F(0.08, 21, 0.5, 2, WHITE); F(0.14, 2, 0.4, 1, WHITE);
     } else { // motiv: bergen + zon
       F(0.04, 0, 0.6, 26, '#2a2347');
       F(0.04, 10, 0.6, 16, '#3a4fd8'); F(0.42, 18, 0.1, 4, '#ffd23a');
@@ -598,7 +692,15 @@ const WD = {
   tvscreen(g, o) {
     g.B(0.05, 0, 0, 1.9, 0.1, 26, '#1a1a1e');
     g.FY(0.12, 0.1, 3, 1.76, 20, o.v === 'code' ? '#061a0a' : '#0a1a3a');
-    if (o.v === 'code') {
+    if (o.v === 'news') {
+      // nieuwsuitzending: presentator, koppen en een lopende tickerbalk
+      g.FY(0.12, 0.1, 3, 1.76, 20, '#14285a');
+      g.FY(0.3, 0.1, 7, 0.36, 6, '#2fb4ff'); g.FY(0.4, 0.1, 13, 0.16, 5, '#f1c27d'); g.FY(0.4, 0.1, 17, 0.16, 2, '#5a3820');
+      g.FY(0.85, 0.1, 18, 0.5, 3, '#d82a2a');
+      for (let i = 0; i < 3; i++) g.FY(0.85, 0.1, 14 - i * 3, 0.9 - i * 0.2, 1, '#cfe3ff');
+      g.FY(0.12, 0.1, 3, 1.76, 3, '#d82a2a');
+      for (let i = 0; i < 4; i++) g.FY(0.16 + ((i * 0.45 + o.frame * 0.11) % 1.6), 0.1, 4, 0.2, 1, WHITE);
+    } else if (o.v === 'code') {
       for (let i = 0; i < 6; i++) g.FY(0.2 + hash(i, o.frame) * 0.3, 0.1, 19 - i * 3, 0.3 + hash(i, 2, o.frame) * 0.8, 1, '#3aff6a');
     } else {
       // wachtrij-dashboard
@@ -607,9 +709,9 @@ const WD = {
       bars.forEach((h, i) => g.FY(0.2 + i * 0.13, 0.1, 5, 0.08, Math.max(2, (h + o.frame * (i % 2 ? 1 : -1) + 12) % 13), i % 2 ? '#2fb4ff' : '#6aff6a'));
       g.FY(1.1, 0.1, 9, 0.6, 9, '#13306a');
       const n = ['3', '7', '2', '5'][o.frame % 4];
-      // grote cijfers
-      const [x, y] = P(1.25, 0.1, 17);
-      pixelText(g.c, n + ' WACHT', x, y, '#ffffff');
+      // aantal wachtenden ("WACHT" past niet op het schermpje)
+      const [x, y] = P(1.32, 0.1, 15);
+      pixelText(g.c, n, x, y, '#ffffff', 2);
     }
   },
   projscreen(g, o) {
@@ -678,7 +780,7 @@ const spriteCache = new Map();
 export function furniSprite(f, frame = 0, layer = 'main') {
   const m = meta(f.type);
   const fr = m.anim ? frame % m.anim : 0;
-  const key = `${f.type}|${f.v || ''}|${f.label || ''}|${f.r ? 1 : 0}|${f.back ? 1 : 0}|${f.cake ? 1 : 0}|${fr}|${layer}|${f.x || 0},${f.y || 0}`;
+  const key = `${f.type}|${f.wall || ''}|${f.v || ''}|${f.label || ''}|${f.r ? 1 : 0}|${f.back ? 1 : 0}|${f.cake ? 1 : 0}|${fr}|${layer}|${f.x || 0},${f.y || 0}`;
   let s = spriteCache.get(key);
   if (s) return s;
   const o = { v: f.v, frame: fr, f, back: f.back };

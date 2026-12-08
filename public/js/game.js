@@ -105,17 +105,18 @@ function showReveal() {
   }
   const O = TEAMS[otherTeam(S.team)];
   const card = h('div', { class: 'keycard', style: { '--k1': T.color, '--k2': T.dark } },
-    h('div', { class: 'kc-brand' }, 'POTENTIAL PENSION · TOEGANGSPAS'),
+    h('div', { class: 'kc-brand' }, 'POTENTIAL PENSION', h('small', {}, 'TOEGANGSPAS')),
     h('div', { class: 'chip' }),
-    h('div', { class: 'kc-access' }, `TOEGANG: ${T.keyName.toUpperCase()}`),
+    h('div', { class: 'kc-access' }, h('small', {}, 'Toegang'), T.keyName),
     h('div', { class: 'kc-team' }, T.name.toUpperCase()),
     h('div', { class: 'kc-name' }, S.me.name),
-    h('img', { class: 'kc-avatar px', src: avatarDataURL(S.me.look, S.team, 2, 'wave', 1) }),
+    h('div', { class: 'kc-photo' }, h('img', { class: 'kc-avatar px', src: avatarDataURL(S.me.look, S.team, 2, 'wave', 1) })),
+    h('div', { class: 'kc-stripe' }),
     h('div', { class: 'stamp' }, 'STORING ICT', h('small', {}, `pas opent alleen de ${T.keyName}!`)));
   const go = h('button', { class: 'btn gold big', disabled: true, onclick: closeReveal }, 'Naar de receptie ▶');
   setTimeout(() => { go.disabled = false; }, 2600);
   el.append(h('div', {}, card,
-    h('p', { class: 'reveal-text', html: `Jouw missie: leer alles over <b>${T.learns}</b> (${T.learnsFull}) en beantwoord de 10 vragen in je Opdrachtenboek.<br><br>Maar… door een computerstoring bij ICT zijn de passen verwisseld! Jouw pas opent alleen de <b>${T.keyName}</b>. Daar liggen de antwoorden voor <b>${O.name}</b>. Deel wat je vindt via de <b>Buizenpost</b> en verdien zo extra punten. Samen kom je verder!` }),
+    h('p', { class: 'reveal-text', html: `Jouw missie: leer alles over <b>${T.learns}</b>${T.learnsFull ? ` (${T.learnsFull})` : ''} en beantwoord de 10 vragen in je Opdrachtenboek.<br><br>Maar… door een computerstoring bij ICT zijn de passen verwisseld! Jouw pas opent alleen de <b>${T.keyName}</b>. Daar liggen de antwoorden voor <b>${O.name}</b>. Deel wat je vindt via de <b>Buizenpost</b> en verdien zo extra punten. Samen kom je verder!` }),
     h('div', { style: { textAlign: 'center', marginTop: '18px' } }, go)));
   setTimeout(() => sfx.fanfare(), 300);
   setTimeout(() => sfx.denied(), 1650);
@@ -275,8 +276,8 @@ function renderQuest(b) {
       det.append(h('div', { class: 'qstatus cool' }, `❌ Helaas, dat was fout. Deze vraag is nog ${left} seconden geblokkeerd.`));
     }
     if (S.phase === 'lobby' || S.phase === 'countdown') det.append(h('div', { class: 'qstatus tip' }, '⏳ Je kunt antwoorden zodra het spel begint.'));
-    if (tip) det.append(h('div', { class: 'qstatus tip' }, `📬 ${tip.from} (${TEAMS[otherTeam(S.team)].name}) stuurde een infokaart bij deze vraag! `, h('button', { class: 'btn small gold', onclick: () => showCard({ kind: 'clue', received: true, nr: tip.nr, forTeam: S.team, card: tip.card, by: tip.from }) }, 'Bekijk')));
-    else det.append(h('div', { class: 'ci-note', style: { marginTop: '12px' } }, `💡 Het antwoord ligt ergens in de ${S.team}-vleugel. Alleen ${TEAMS[otherTeam(S.team)].name} kan daar naar binnen: overleg met hen of wacht op de Buizenpost.`));
+    if (tip) det.append(h('div', { class: 'qstatus tip' }, `📬 ${tip.from} (${TEAMS[otherTeam(S.team)].name}) stuurde een infokaart bij deze vraag! Een goed antwoord is nu +${S.config.punten.goed} waard. `, h('button', { class: 'btn small gold', onclick: () => showCard({ kind: 'clue', received: true, nr: tip.nr, forTeam: S.team, card: tip.card, by: tip.from }) }, 'Bekijk')));
+    else det.append(h('div', { class: 'ci-note', style: { marginTop: '12px' } }, `💡 Het antwoord ligt ergens in de ${S.team}-vleugel. Alleen ${TEAMS[otherTeam(S.team)].name} kan daar naar binnen: vraag hen om de infokaart via de Buizenpost. Met infokaart is een goed antwoord +${S.config.punten.goed} waard, zonder +${S.config.punten.goedZonderKaart ?? S.config.punten.goed}.`));
   }
   b.append(h('div', { class: 'qwrap' }, list, det));
 }
@@ -349,15 +350,16 @@ function renderHelp(b) {
   const T = S.team && TEAMS[S.team], O = S.team && TEAMS[otherTeam(S.team)];
   b.append(h('div', { class: 'help' },
     h('h4', {}, '🎯 Het doel'),
-    h('p', {}, T ? `Jij zit in ${T.name}. Jullie beantwoorden ${S.config.counts?.[S.team] || 10} vragen over ${T.learns} (${T.learnsFull}). Het team met de meeste punten na ${Math.round((S.config.durationMs || 900000) / 60000)} minuten wint.` : 'Je bent gast: je kunt rondkijken, maar niet meespelen.'),
+    h('p', {}, T ? `Jij zit in ${T.name}. Jullie beantwoorden ${S.config.counts?.[S.team] || 10} vragen over ${T.learns}${T.learnsFull ? ` (${T.learnsFull})` : ''}. Het team met de meeste punten na ${Math.round((S.config.durationMs || 900000) / 60000)} minuten wint.` : 'Je bent gast: je kunt rondkijken, maar niet meespelen.'),
     h('h4', {}, '🔑 Het probleem'),
     h('p', {}, T ? `Door een computerstoring bij ICT zijn de toegangspassen verwisseld. Jouw pas opent alleen de ${T.keyName}. Daar liggen de infokaarten die ${O.name} nodig heeft – en zij hebben de jouwe.` : 'De passen van EKC en CCV zijn verwisseld. Oeps.'),
     h('h4', {}, '🔎 Infokaarten zoeken'),
     h('p', {}, 'Objecten die glinsteren ✨ bevatten informatie. Klik erop: je avatar loopt ernaartoe en de infokaart komt in de Rugzak van je hele team. Een groen vinkje betekent: al gevonden door jullie team.'),
     h('h4', {}, '📮 Delen via de Buizenpost'),
-    h('p', {}, 'Stuur infokaarten uit je Rugzak naar het andere team. Natuurlijk mag je ook gewoon roepen – jullie zitten in dezelfde ruimte – maar via de Buizenpost verdien je punten!'),
+    h('p', {}, 'Stuur infokaarten uit je Rugzak naar het andere team. Natuurlijk mag je ook gewoon roepen – jullie zitten in dezelfde ruimte – maar via de Buizenpost verdienen beide teams meer punten: de delers krijgen punten voor het versturen, en het andere team krijgt de volle punten voor die vraag.'),
     h('div', { class: 'pts-table' },
-      h('span', {}, 'Goed antwoord'), h('b', {}, `+${p.goed}`),
+      h('span', {}, 'Goed antwoord, met infokaart via de Buizenpost'), h('b', {}, `+${p.goed}`),
+      h('span', {}, 'Goed antwoord, zonder infokaart'), h('b', {}, `+${p.goedZonderKaart ?? p.goed}`),
       h('span', {}, 'Fout antwoord (en de vraag is even geblokkeerd)'), h('b', {}, `${p.fout} · ${p.foutPauzeSeconden}s`),
       h('span', {}, 'Infokaart delen via Buizenpost'), h('b', {}, `+${p.delen}`),
       h('span', {}, 'Assist: het andere team beantwoordt jouw gedeelde vraag goed'), h('b', {}, `+${p.assist}`)),
@@ -681,7 +683,7 @@ socket.on('post', (p) => {
 });
 socket.on('answer:result', (r) => {
   if (r.already) return;
-  if (r.ok) { sfx.correct(); toast(`Vraag ${r.qid.split('-')[1]} goed! (${r.by})`, { icon: '✅', color: '#3fbf5a', points: r.points }); confetti(1600, 60); }
+  if (r.ok) { sfx.correct(); toast(`Vraag ${r.qid.split('-')[1]} goed! (${r.by})${r.metKaart === false ? ' · zonder infokaart, dus halve punten' : ''}`, { icon: '✅', color: '#3fbf5a', points: r.points }); confetti(1600, 60); }
   else if (r.cooldown || r.text) { sfx.denied(); toast(r.text, { icon: '⏳' }); }
   else { sfx.wrong(); toast(`Helaas, vraag ${r.qid.split('-')[1]} is fout (${r.by}). Even geblokkeerd.`, { icon: '❌', color: '#e8384f', points: r.points }); }
 });

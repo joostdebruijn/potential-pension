@@ -493,13 +493,15 @@ function answer(p, qid, value) {
   if (T.answered[qid]) return s.emit('answer:result', { qid, ok: true, already: true });
   if (T.cooldown[qid] && T.cooldown[qid] > now()) return s.emit('answer:result', { qid, ok: false, cooldown: true, text: 'Even afkoelen… deze vraag is tijdelijk geblokkeerd.' });
   if (isCorrect(q, value)) {
-    T.answered[qid] = { by: p.name, at: now(), given: q.type === 'open' ? String(value).slice(0, 60) : String(value).toUpperCase() };
-    T.score += PUNTEN.goed; p.stats.correct++;
+    const metKaart = !!T.received[qid];
+    const pts = metKaart ? PUNTEN.goed : (PUNTEN.goedZonderKaart ?? PUNTEN.goed);
+    T.answered[qid] = { by: p.name, at: now(), given: q.type === 'open' ? String(value).slice(0, 60) : String(value).toUpperCase(), points: pts };
+    T.score += pts; p.stats.correct++;
     let extra = '';
     const O = otherTeam(p.team);
     if (S.teams[O].shared[qid]) { S.teams[O].score += PUNTEN.assist; extra = ` · assist +${PUNTEN.assist} voor ${TEAMS[O].name}`; io.to(teamChan(O)).emit('toast', { text: `Jullie tip hielp ${TEAMS[p.team].name} bij vraag ${q.nr}: assist +${PUNTEN.assist}!`, icon: '🤝', team: O, points: PUNTEN.assist }); }
-    feed(`${TEAMS[p.team].name} beantwoordt vraag ${q.nr} goed! (+${PUNTEN.goed})${extra}`, { team: p.team, icon: '✅' });
-    io.to(teamChan(p.team)).emit('answer:result', { qid, ok: true, by: p.name, points: PUNTEN.goed, uitleg: q.uitleg || '' });
+    feed(`${TEAMS[p.team].name} beantwoordt vraag ${q.nr} goed! (+${pts}${metKaart ? '' : ', zonder infokaart'})${extra}`, { team: p.team, icon: '✅' });
+    io.to(teamChan(p.team)).emit('answer:result', { qid, ok: true, by: p.name, points: pts, metKaart, uitleg: q.uitleg || '' });
     pushTeams(); changed();
     const done = (t) => Object.keys(S.teams[t].answered).length >= QUESTIONS[t].length;
     if (done('CCV') && done('EKC')) setTimeout(() => endGame('alles'), 2500);

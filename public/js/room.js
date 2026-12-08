@@ -3,7 +3,7 @@ import { P, WALL_H, rgb, shade, hash, poly, line, spriteHit } from './iso.js';
 import { furniSprite, hasFront } from './furni.js';
 import { avatarSprite, headDataURL } from './avatar.js';
 import { meta, footprint } from '/shared/catalog.js';
-import { TEAMS, canEnter } from '/shared/world.js';
+import { TEAMS, canEnter, terrainAt } from '/shared/world.js';
 
 const STEP_MS = 330;
 const DOOR_H = 48;
@@ -41,12 +41,59 @@ function floorColor(f, x, y, fx, fy, tx, ty) {
       if (Math.abs(y - 4.5) < 0.05 && (x % 1) < 0.6) return '#e8e2b0';
       return h < 0.2 ? c2 : h > 0.93 ? shade(c1, 1.25) : c1;
     }
+    case 'terrain': return terrainColor(f, x, y, fx, fy, tx, ty);
     default: return c1;
   }
 }
 
+// Buiten: gras, asfalt, water en een houten steiger (zie terrainAt in shared/world.js)
+function terrainColor(f, x, y, fx, fy, tx, ty) {
+  const kind = terrainAt(f, tx, ty);
+  const n = hash(Math.floor(x * 32), Math.floor(y * 32), 11);
+  if (kind === 'asphalt') {
+    // witte parkeervakken langs de achterkant
+    if (ty === 0 && fx < 0.06 && tx % 2 === 0) return '#e8e2d2';
+    return n < 0.2 ? '#4b4e54' : n > 0.93 ? '#6c7078' : '#55585e';
+  }
+  if (kind === 'water') {
+    const wave = Math.sin(x * 9 + y * 3) + Math.sin(y * 11 - x * 2);
+    if (wave > 1.85) return '#bfe6ff';
+    return n < 0.25 ? '#2f7fc8' : '#3a8fd8';
+  }
+  if (kind === 'planks') {
+    if ((x * 4) % 1 < 0.1) return '#6a4424';
+    return hash(Math.floor(x * 4), ty, 5) < 0.5 ? '#b98552' : '#a8743f';
+  }
+  // gras, met hier en daar een bloemetje
+  if (n > 0.985) return hash(tx, ty, 2) < 0.5 ? '#ffe680' : '#ffffff';
+  return n < 0.3 ? f.c2 : n > 0.9 ? shade(f.c1, 1.12) : f.c1;
+}
+
+// Buiten: een houten hek met daarboven lucht en wolkjes
+function skyColor(w, t, z, H) {
+  if (z < 22) {
+    const u = (t * 4) % 1;
+    if (z === 7 || z === 16) return '#6a4424';
+    if (u < 0.12) return z < 18 ? '#5a3a1e' : null; // kier tussen de planken
+    if (z >= 20) return null;
+    return u < 0.55 ? '#a8743f' : '#98683a';
+  }
+  // wolkjes: om de ~3 tegels een paar overlappende ellipsen
+  for (let k = Math.floor(t / 3) - 1; k <= Math.floor(t / 3) + 1; k++) {
+    if (hash(k, 3, 9) < 0.3) continue;
+    const ct = k * 3 + 0.8 + hash(k, 1, 9) * 1.4, cz = 50 + hash(k, 2, 9) * 22;
+    for (const [dt, dz, r] of [[0, 0, 1], [-0.45, -2, 0.7], [0.5, -2, 0.75], [0.15, 3, 0.65]]) {
+      const u = (t - ct - dt) / (0.55 * r), v = (z - cz - dz) / (5 * r);
+      if (u * u + v * v < 1) return v > 0.35 ? '#ffffff' : '#eef6ff';
+    }
+  }
+  const k = Math.min(1, (z - 22) / (H - 22));
+  return shade(w.c1, 1.12 - k * 0.3);
+}
+
 function wallColor(w, t, z, H) {
   const { style, c1, c2, trim } = w;
+  if (style === 'sky') return skyColor(w, t, z, H) ?? skyColor(w, t, 23, H);
   if (z < 4) return shade(c2 || c1, 0.7);
   if (z < 5) return shade(c2 || c1, 0.9);
   if (z >= H - 3) return shade(c1, 1.12);
@@ -132,7 +179,7 @@ function buildStatic(room) {
       for (let z = 0; z < H + 3; z++) {
         const py = baseRow - z;
         let col;
-        if (z >= H) col = z === H + 2 ? shade(wall.c1, 0.6) : shade(wall.c1, 1.35);
+        if (z >= H) { if (wall.style === 'sky') continue; col = z === H + 2 ? shade(wall.c1, 0.6) : shade(wall.c1, 1.35); }
         else {
           col = wallColor(wall, t, z, H);
           const d = doors.find((dd) => t >= dd.t && t < dd.t + 1);
@@ -147,6 +194,7 @@ function buildStatic(room) {
       }
     }
     // eindkap
+    if (wall.style === 'sky') return;
     const endPx = side === 'L' ? ox - len * 16 - 1 : ox + len * 16;
     const endRow = oy + len * 8 - 1;
     for (let z = 0; z < H + 3; z++) for (let k = 0; k < 2; k++) set(side === 'L' ? endPx - k : endPx + k, endRow - z + (side === 'L' ? 1 : 1), shade(wall.c1, 0.55));

@@ -30,7 +30,8 @@ export default {
 
   // Puntentelling
   punten: {
-    goed: 100,              // goed antwoord
+    goed: 100,              // goed antwoord, nadat het team de infokaart via de Buizenpost kreeg
+    goedZonderKaart: 50,    // goed antwoord zonder (ontvangen) infokaart
     fout: -20,              // fout antwoord (score zakt nooit onder 0)
     foutPauzeSeconden: 20,  // na een fout antwoord is die vraag even geblokkeerd voor het team
     delen: 40,              // een (nieuwe) infokaart via de Buizenpost naar het andere team sturen
@@ -75,7 +76,7 @@ export default {
           titel: 'Waar komt CCV vandaan?',
           tekst: 'CCV is ontstaan uit een voormalige overheidscommissie die de examenpakketten voor chauffeurs samenstelde: de Contactcommissie Chauffeurs Vakbekwaamheid. Rond 2009 werd CCV geïntegreerd in het CBR.\n\nDe naam bleef, want CCV is in de branche een herkenbaar MERK. Maar de afkorting zelf zegt niets meer: CCV examineert nu ook schippers, vliegers, maritieme radiocommunicatie, radiozendamateurs en ondernemers in het transport.',
         },
-        vindplaats: 'ccv_1/katheder',
+        vindplaats: 'ccv_4/boot',
       },
       {
         vraag: 'Een B-examinator van Rijvaardigheid neemt zo\'n acht examens per dag af. Hoe ziet de dag van een CCV-examinator eruit?',
@@ -90,9 +91,9 @@ export default {
         uitleg: 'Vijf examens van 85 minuten, waarvan 60 minuten rijden. Er gaat geen tablet of schrift mee: alles moet onthouden worden. Of zoals een collega zei: "Een examinator gaat vijf keer per dag over mensenlevens."',
         infokaart: {
           titel: 'Een dag op pad met een CCV-examinator',
-          tekst: 'Een CCV-examinator neemt VIJF examens per dag af. Elk examen duurt 85 minuten, waarvan 60 minuten rijden (een B-examinator bij RV doet er acht).\n\nEr gaan geen tablets of schriften mee: alles moet onthouden worden. Dat vraagt continue alertheid.\n\nDe examens vinden vaak plaats op een POL: een "mini-CBR voor één dag", bijvoorbeeld bij een wegrestaurant. Sommige examinatoren rijden op tientallen locaties, elk met eigen routekennis.',
+          tekst: 'Een CCV-examinator neemt VIJF examens per dag af. Elk examen duurt 85 minuten, waarvan 60 minuten rijden (een B-examinator bij RV doet er acht).\n\nEr gaan geen tablets of schriften mee: alles moet onthouden worden. Dat vraagt continue alertheid.\n\nDe examens vinden vaak plaats op een POL (praktijk op locatie): een "mini-CBR voor één dag", bijvoorbeeld bij een wegrestaurant. Sommige examinatoren rijden op tientallen locaties, elk met eigen routekennis.\n\nNieuwe examinatoren vinden is lastig: je hebt technische én communicatieve vaardigheden nodig, en de arbeidsmarkt is krap.',
         },
-        vindplaats: 'ccv_1/examenplek',
+        vindplaats: 'ccv_4/vrachtwagen',
       },
       {
         vraag: 'Je wilt CCV-examinator worden en taxi\'s, bussen en trekker-opleggers beoordelen. Welke route moet je afleggen?',
@@ -100,25 +101,25 @@ export default {
         opties: [
           'Minstens vijf jaar ervaring als beroepschauffeur, daarna direct de CCV-opleiding',
           'Een rijbewijs CE en Code 95, plus een assessment bij de LTP Raad',
-          'Twee jaar als theorie-examinator, daarna een stage bij een opleider',
+          'Twee jaar rijinstructeur voor het groot rijbewijs, daarna een stage bij een opleider',
           'Vier maanden basisopleiding, dan een jaar B-examinator (auto), pas daarna de CCV-opleiding',
         ],
         antwoord: 'D',
-        uitleg: 'Iedereen begint als B-examinator. En ook daarna blijft het B-rijbewijs belangrijk: CCV-examinatoren rijden zo\'n tien dagen per jaar reguliere B-examens, en tot 2027 worden alle CCV-examinatoren opnieuw bevoegd gemaakt voor B/BE.',
+        uitleg: 'Iedereen begint als B-examinator, en daarna blijven CCV-examinatoren zo\'n tien dagen per jaar reguliere B-examens rijden. Daar loopt nu een inhaalslag. Tijdens corona ontstonden grote achterstanden en kregen beroepsexamens voorrang, waardoor sommige collega\'s jarenlang geen B-examen meer reden. Tot 2027 worden alle CCV-examinatoren daarom opnieuw bevoegd gemaakt voor B/BE, met drie coachingsdagen per persoon. Die dagen gaan wel van de examencapaciteit af.',
         infokaart: {
           titel: 'Zo word je CCV-examinator',
           tekst: '1. Je start met VIER MAANDEN opleiding: alles om het examenproces soepel en rechtvaardig te laten verlopen.\n2. Daarna werk je EEN JAAR als B-examinator (auto).\n3. Pas dan kun je doorstromen naar de specifieke opleiding tot CCV-examinator.\n\nWie eenmaal CCV-examinator is, moet blijven bijleren: stages per voertuig (tractor, LZV, taxi, directiechauffeur), intervisie en een jaarlijkse controle. Elke CCV-collega rijdt tractor, taxi, bus met aanhanger én trekker-oplegger.',
         },
-        vindplaats: 'ccv_1/prijzenkast',
+        vindplaats: 'ccv_4/trekker',
       },
       {
         vraag: 'Code 95 halen is één ding, Code 95 houden is een ander. Hoeveel UUR nascholing moet een beroepschauffeur elke vijf jaar volgen om zijn Code 95 te behouden? (typ een getal)',
         type: 'open',
-        antwoord: ['35', 'vijfendertig'],
-        uitleg: '35 uur nascholing per vijf jaar. Die nascholing wordt verzorgd door erkende opleiders, en CCV certificeert die opleidingen en houdt er toezicht op.',
+        antwoord: ['35', '35 uur', 'vijfendertig', 'vijfendertig uur'],
+        uitleg: '35 uur nascholing per vijf jaar. Die nascholing wordt verzorgd door erkende opleiders, en CCV certificeert die opleidingen en houdt er toezicht op. Code 95 laat zien hoe sterk Europa het werk van CCV stuurt. De volgende verandering komt er al aan: de 4e Europese Rijbewijsrichtlijn heeft gevolgen voor de examens. En wat moet je nog toetsen als vrachtwagens steeds meer rijhulpsystemen krijgen?',
         infokaart: {
           titel: 'Code 95: halen en houden',
-          tekst: 'Code 95 is de aantekening op het rijbewijs van beroepschauffeurs (Europese richtlijn).\n\nHALEN (basiskwalificatie): theorie-examens, praktijktoetsen en een praktijkexamen.\n\nHOUDEN: elke 5 jaar 35 uur nascholing, via praktijktrainingen en theoriecursussen.\n\nDe examens neemt het CBR zelf af. De nascholing wordt verzorgd door erkende opleiders, onder toezicht van het CBR.',
+          tekst: 'Code 95 is de aantekening op het rijbewijs van beroepschauffeurs (Europese richtlijn).\n\nHALEN (basiskwalificatie): theorie-examens, praktijktoetsen en een praktijkexamen.\n\nHOUDEN: elke 5 jaar 35 uur nascholing, via praktijktrainingen en theoriecursussen.\n\nDe examens neemt het CBR zelf af. De nascholing wordt verzorgd door erkende opleiders, onder toezicht van het CBR.\n\nOp komst: de 4e Europese Rijbewijsrichtlijn, met gevolgen voor de examens.',
         },
         vindplaats: 'ccv_2/stelling',
       },
@@ -169,13 +170,19 @@ export default {
         vindplaats: 'ccv_3/whiteboard',
       },
       {
-        vraag: 'CCV-examinatoren werken verspreid over het hele land, vaak in hun eentje. Hoe vaak per jaar komen ze allemaal samen voor een werkoverleg? (typ een getal)',
-        type: 'open',
-        antwoord: ['4', 'vier', '4 keer', 'vier keer'],
-        uitleg: 'Vier keer per jaar. Een echt "team" is er nauwelijks: sommige collega\'s spreekt hun leidinggevende weken niet. Toch is de onderlinge gezelligheid groot, met bingo, een kerstlunch en een paaslunch.',
+        vraag: 'Op de tactische agenda van CCV staan onder meer beeldbrieven, nieuwe uitslagformulieren, datagedreven dashboards en risicogestuurd toezicht. Van welke schaarse factor BUITEN de divisie hangt het tempo daarvan vooral af?',
+        type: 'keuze',
+        opties: [
+          'Goedkeuring door de LTP Raad',
+          'IV-capaciteit',
+          'Budget van het ministerie van IenW',
+          'Het aantal beschikbare freelancers',
+        ],
+        antwoord: 'B',
+        uitleg: 'IV-capaciteit. CCV schakelt daarvoor niet rechtstreeks, maar via Demand/Supply. Dat geldt voor EKC net zo: bij beide onderdelen zijn IV-capaciteit, prioritering en duidelijke rollen voorwaarden voor vernieuwing. Wie over de grenzen van het eigen onderdeel kijkt, ziet dat iedereen om dezelfde schaarse capaciteit vraagt.',
         infokaart: {
-          titel: 'Een team zonder teamkamer',
-          tekst: 'CCV-examinatoren werken erg verspreid en zelfstandig en regelen hun eigen zaakjes. De regio\'s zijn groot. Een regiomanager spreekt sommige collega\'s wekenlang niet.\n\nVier keer per jaar is er een werkoverleg waarbij iedereen bij elkaar is.\n\nLandelijk zijn er acht coaches die de examinatoren op vakinhoud begeleiden. En de gezelligheid? Die is er wel: bingo, een kerstlunch en een paaslunch.',
+          titel: 'De tactische agenda van CCV (2026-2027)',
+          tekst: '• Klantreizen uitwerken voor de belangrijkste producten\n• AI inzetten voor examenontwikkeling en examenafname\n• Verbeterde uitslagformulieren\n• Beeldbrieven voor betere klantcommunicatie\n• Vernieuwde dashboards (datagedreven werken)\n• De impact van de 4e Europese Rijbewijsrichtlijn\n• Risicogestuurd toezicht\n\nDe realisatie hangt sterk af van de beschikbare IV-capaciteit. CCV schakelt daarvoor niet rechtstreeks, maar via Demand/Supply.',
         },
         vindplaats: 'ccv_3/koffie',
       },
@@ -230,22 +237,22 @@ export default {
         type: 'keuze',
         opties: ['0,2 fte', '1,8 fte', '5 fte', '12 fte'],
         antwoord: 'B',
-        uitleg: 'Ongeveer 1,8 fte per dag. Daarom wordt binnen Jigseye / Verbind gewerkt aan vervanging van software, en wordt gekeken naar AI die tijdens het gesprek antwoorden voorstelt, een klantkaart opbouwt en een samenvatting maakt.',
+        uitleg: 'Ongeveer 1,8 fte per dag. Binnen het project Verbind, dat op de Jigseye-roadmap staat, wordt daarom gewerkt aan vervanging van software. Daarbij wordt onderzocht hoe AI kan helpen: antwoorden voorstellen tijdens het telefoongesprek, een klantkaart opbouwen en een samenvatting van het gesprek maken.',
         infokaart: {
           titel: 'Technologie op de werkplek',
-          tekst: 'Storingen kosten de Klantenservice naar schatting dagelijks 1,8 fte aan inzet.\n\nBinnen Jigseye / Verbind wordt gewerkt aan vervanging van software. Ook wordt gekeken naar AI die tijdens het gesprek:\n• antwoorden voorstelt\n• een klantkaart opbouwt\n• een technische samenvatting maakt\n\nDat kan afhandeltijd schelen, mits betrouwbaarheid, gebruiksgemak en vakmanschap leidend blijven.',
+          tekst: 'Storingen kosten de Klantenservice naar schatting dagelijks 1,8 fte aan inzet.\n\nBinnen het project Verbind, dat op de Jigseye-roadmap staat, wordt gewerkt aan vervanging van software. Daarbij wordt onderzocht hoe AI kan ondersteunen:\n• antwoorden voorstellen tijdens het telefoongesprek\n• een klantkaart opbouwen\n• een samenvatting van het gesprek maken\n\nDat kan afhandeltijd schelen, mits betrouwbaarheid, gebruiksgemak en vakmanschap leidend blijven.',
         },
         vindplaats: 'ekc_1/werkplek',
       },
       {
-        vraag: 'Hoe vaak per jaar meet de Klantenservice met een pulsemeting hoe medewerkers hun werk, de communicatie en de ruimte om gehoord te worden ervaren?',
+        vraag: 'Hoe vaak per jaar peilt de Klantenservice met een pulsemeting hoe het met de medewerkers gaat? Denk aan hoe ze hun werk ervaren, hoe de interne communicatie loopt en of ze zich gehoord voelen.',
         type: 'keuze',
         opties: ['Eén keer per jaar', 'Drie keer per jaar', 'Elk kwartaal', 'Elke maand'],
         antwoord: 'B',
-        uitleg: 'Drie pulsemetingen per jaar. Bij verzuim en prestaties is "tijd voor aandacht" belangrijk: leidinggevenden moeten kunnen sturen én het gesprek voeren over wat medewerkers nodig hebben.',
+        uitleg: 'Drie pulsemetingen per jaar. Bij verzuim en prestaties is "tijd voor aandacht" belangrijk: leidinggevenden moeten kunnen sturen én het gesprek voeren over wat medewerkers nodig hebben. Die aandacht loont. Sinds de Klantenservice medewerkers in interne dienst neemt, is het verloop gedaald naar ongeveer 25%.',
         infokaart: {
           titel: 'Tijd voor aandacht',
-          tekst: 'Het werk aan de telefoon is intensief. Via DRIE pulsemetingen per jaar volgt de Klantenservice hoe medewerkers het werk, de communicatie en de ruimte om gehoord te worden ervaren.\n\nBij verzuim en prestaties staat "tijd voor aandacht" centraal: sturen én het goede gesprek voeren.',
+          tekst: 'Het werk aan de telefoon is intensief. Via DRIE pulsemetingen per jaar volgt de Klantenservice hoe het met de medewerkers gaat: hoe ze hun werk ervaren, hoe de interne communicatie loopt en of ze zich gehoord voelen.\n\nBij verzuim en prestaties staat "tijd voor aandacht" centraal: sturen én het goede gesprek voeren.\n\nKlantenservice is een vak. Nieuwe collega\'s krijgen zes tot acht weken opleiding bij KC Opleidingen. Sinds de keuze voor interne dienst daalde het verloop naar ongeveer 25%.',
         },
         vindplaats: 'ekc_1/belcel',
       },
@@ -258,7 +265,7 @@ export default {
           titel: 'De klantbelofte',
           tekst: 'De klantbelofte van het CBR: onze dienstverlening is DUIDELIJK, MAKKELIJK, INLEVEND en HELPEND.\n\nEKC maakt die belofte meetbaar:\n• Interactiemetingen: hoe wordt één contactmoment ervaren?\n• Klantreismetingen: hoe vormen verschillende stappen en afdelingen samen één ervaring?',
         },
-        vindplaats: 'ekc_2/boekenkast',
+        vindplaats: 'ekc_3/klantbelofte',
       },
       {
         vraag: 'Communicatie binnen EKC rust op vier peilers. Welke van deze vier hoort daar NIET bij?',
@@ -273,61 +280,67 @@ export default {
         vindplaats: 'ekc_2/prikbord',
       },
       {
-        vraag: 'Wat is het doel van het programma Verbind?',
+        vraag: 'Wat is het doel van het project Verbind?',
         type: 'keuze',
         opties: [
-          'Eén klantbeeld voor het hele CBR, in een Salesforce-achtig systeem',
+          'Eén klantbeeld voor het hele CBR, vastgelegd in één klantcontactsysteem (CRM)',
           'De klantenservices van CCV en het CBR samenvoegen in Arnhem',
           'Alle divisies een eigen communicatieadviseur geven',
           'Een nieuwe CBR-website die ChatGPT kan uitlezen',
         ],
         antwoord: 'A',
-        uitleg: 'Verbind moet één klantbeeld opleveren, in een Salesforce-achtig systeem. Dat is er nu niet. Ook belangrijk: ChatGPT en andere crawlers vinden betrouwbare CBR-informatie lastig, dus vindbaarheid (SEO/SEA) is een opgave.',
+        uitleg: 'Verbind moet één klantbeeld opleveren, vastgelegd in één klantcontactsysteem (CRM). Zo\'n totaalbeeld is er nu nog niet. Ook belangrijk: ChatGPT en andere crawlers vinden betrouwbare CBR-informatie lastig, dus vindbaarheid (SEO/SEA) is een opgave.',
         infokaart: {
-          titel: 'Programma Verbind',
-          tekst: 'Klanten willen persoonlijk contact. Maar het CBR heeft nu geen ÉÉN KLANTBEELD: iedere afdeling ziet een stukje van de klant.\n\nHet programma Verbind moet daar verandering in brengen, met een Salesforce-achtig systeem als basis.\n\nOok de manier van zoeken verandert: ChatGPT en andere crawlers vinden betrouwbare CBR-informatie lastig. Als overheid wil je juist dáár goed vindbaar zijn.',
+          titel: 'Project Verbind',
+          tekst: 'Klanten willen persoonlijk contact. Maar het CBR heeft nu geen ÉÉN KLANTBEELD: iedere afdeling ziet een stukje van de klant.\n\nHet project Verbind moet daar verandering in brengen, met één klantcontactsysteem (CRM) als basis, waarin alle contacten met een klant samenkomen.\n\nOok de manier van zoeken verandert: ChatGPT en andere crawlers vinden betrouwbare CBR-informatie lastig. Als overheid wil je juist dáár goed vindbaar zijn.',
         },
-        vindplaats: 'ekc_2/computer',
+        vindplaats: 'ekc_3/computer',
       },
       {
-        vraag: 'De Klantenservice koos ervoor om medewerkers in interne dienst te nemen. Wat gebeurde er daarna met het verloop?',
-        type: 'keuze',
-        opties: ['Het daalde naar ongeveer 10%', 'Het daalde naar ongeveer 25%', 'Het bleef gelijk, rond 40%', 'Het steeg licht, door strengere selectie'],
-        antwoord: 'B',
-        uitleg: 'Het verloop daalde naar ongeveer 25%. Klantenservice is een vak: nieuwe collega\'s krijgen zes tot acht weken opleiding bij KC Opleidingen, en teamcoaches en teammanagers stellen samen ontwikkeldoelen op.',
-        infokaart: {
-          titel: 'Klantenservice is een vak',
-          tekst: 'Nieuwe medewerkers worden zes tot acht weken opgeleid door KC Opleidingen.\n\nDe Klantenservice koos bewust voor medewerkers in interne dienst, om de binding met het CBR en de kwaliteit te versterken. Resultaat: het verloop daalde flink, naar ongeveer 25%.',
-        },
-        vindplaats: 'ekc_3/koffie',
-      },
-      {
-        vraag: 'Taart! Het CBR bestond onlangs 95 jaar. Maar hoeveel jaar bestaat het EKC? (typ een getal)',
-        type: 'open',
-        antwoord: ['3', 'drie'],
-        uitleg: 'Het EKC bestaat pas drie jaar. In die korte tijd moest het uitleggen wat het oplevert ("dat weten de divisies toch zelf?"), maar het werkt ook aan een modern merk: de uitnodiging voor 95 jaar CBR oogt oudbollig naast de vormgeving van nu.',
-        infokaart: {
-          titel: 'Jong expertisecentrum, oud merk',
-          tekst: 'Het EKC bestaat pas DRIE jaar. Het CBR werd onlangs 95.\n\nHet team is verjongd (merkstrateeg, marketingadviseur) en wil van het CBR een modern merk maken, met voor het eerst een echte campagne. Leg de uitnodiging voor 95 jaar CBR maar eens naast de vormgeving van nu!\n\nEen veelgehoorde misvatting: "Waarom moet EKC uitzoeken wat klanten willen? Dat weten de divisies toch zelf?"',
-        },
-        vindplaats: 'ekc_3/taart',
-      },
-      {
-        vraag: 'Door vergrijzing verschuift de aandacht van het EKC, bijvoorbeeld met beeldbrieven over rijgeschiktheid. Welke verschuiving is dat?',
+        vraag: 'Een divisie start een groot verandertraject, bijvoorbeeld een nieuw proces of systeem. Op welk moment levert het betrekken van EKC de meeste waarde op?',
         type: 'keuze',
         opties: [
-          'Van een papieren rijbewijs naar een digitaal rijbewijs',
-          'Van klantenservice per telefoon naar klantenservice per chat',
-          'Van jongeren werven naar ouderen werven als examinator',
-          'Van het rijbewijs halen naar het rijbewijs houden',
+          'Zodra er een campagne of nieuwsbericht gemaakt moet worden',
+          'Na de livegang, om de klanttevredenheid te meten',
+          'Aan het begin, als de opgave nog vorm krijgt',
+          'Pas als de Klantenservice meer telefoontjes krijgt',
+        ],
+        antwoord: 'C',
+        uitleg: 'Aan het begin, want dan kunnen klantsignalen nog meewegen in proceskeuzes, digitale ontwikkeling en besluiten. In de praktijk zoekt EKC die aansluiting nog vaak zelf. Worden de gevolgen voor klantcontact pas laat zichtbaar, dan lopen voorbereiding, capaciteit en klantcommunicatie achter, en de Klantenservice merkt dat als eerste. Optie D is dus helaas vaak de praktijk.',
+        infokaart: {
+          titel: 'Samenwerken met EKC',
+          tekst: 'EKC werkt voor en met alle divisies. De divisies blijven eigenaar van hun dienstverlening en processen; EKC brengt klantinzichten, communicatie, content en servicedesign in.\n\nIn de MT\'s zitten tegenwoordig EKC Business Partners, niet meer de communicatieadviseurs.\n\nDe waarde is het grootst als EKC VROEG wordt betrokken, niet pas als er een boodschap nodig is. In de praktijk moet EKC die aansluiting nog vaak zelf zoeken.\n\nWat helpt: vooraf duidelijk maken wie eigenaar is, wie beslist en welke capaciteit er is. Lastig blijft de prioritering: welke divisie is het urgentst als er veel campagnes tegelijk lopen?',
+        },
+        vindplaats: 'ekc_2/overleg',
+      },
+      {
+        // Startdatum EKC gecheckt door Ashley: 1 oktober 2023
+        vraag: 'Taart! Volgend jaar viert het CBR zijn 100ste verjaardag. Maar hoeveel jaar bestaat het EKC? (typ een getal)',
+        type: 'open',
+        antwoord: ['3', 'drie'],
+        uitleg: 'Het EKC bestaat pas drie jaar: het startte op 1 oktober 2023. In die korte tijd moest het vaak uitleggen wat het oplevert ("dat weten de divisies toch zelf?"). Intussen werkt het EKC aan een modern CBR-merk, op tijd voor de 100ste verjaardag.',
+        infokaart: {
+          titel: 'Jong expertisecentrum, oud merk',
+          tekst: 'Het EKC (Expertisecentrum Klant en Communicatie) bestaat pas DRIE jaar: het startte op 1 oktober 2023. Het CBR viert volgend jaar zijn 100ste verjaardag.\n\nHet team is verjongd (merkstrateeg, marketingadviseur) en wil van het CBR een modern merk maken, met voor het eerst een echte campagne. Leg de uitnodiging voor 95 jaar CBR maar eens naast de vormgeving van nu!\n\nEen veelgehoorde misvatting: "Waarom moet EKC uitzoeken wat klanten willen? Dat weten de divisies toch zelf?"',
+        },
+        vindplaats: 'ekc_2/campagne',
+      },
+      {
+        vraag: 'EKC heeft klantreisregisseurs. Wat doet een klantreisregisseur?',
+        type: 'keuze',
+        opties: [
+          'De reisroutes en examenlocaties van examinatoren zo slim mogelijk plannen',
+          'Als tweede lijn de lastigste vragen van de Klantenservice beantwoorden',
+          'De klachtenprocedure beheren en beslissen over compensatie voor klanten',
+          'De dienstverlening bekijken door de ogen van de klant, over afdelingen heen, en samen met divisies verbeteringen ontwerpen',
         ],
         antwoord: 'D',
-        uitleg: 'Van het rijbewijs halen naar het rijbewijs houden. Het motto van EKC is daarbij klantvriendelijk, maar niet "u vraagt, wij draaien": het klantperspectief wordt afgewogen naast veiligheid, wetgeving en gelijke behandeling. En onthoud: "EKC, dat ben jij!"',
+        uitleg: 'De klantreisregisseur volgt de hele reis van de klant: van de eerste zoektocht op de website tot de uitslag, langs alle afdelingen die de klant onderweg tegenkomt. De rijscholenzoeker is daar een geslaagd voorbeeld van. En klantgericht geldt niet alleen voor externe klanten: ook je collega\'s zijn klanten. Daarom de oproep van het EKC aan iedereen: "EKC, dat ben jij!"',
         infokaart: {
-          titel: 'De klant verandert',
-          tekst: 'Door vergrijzing verschuift de aandacht deels van het rijbewijs HALEN naar het rijbewijs HOUDEN. EKC zet daarom sterk in op rijgeschiktheid en ouderen, bijvoorbeeld met beeldbrieven.\n\nKlantgericht is niet hetzelfde als klantgezwicht: niet "u vraagt, wij draaien". Zet de klant centraal, intern én extern.\n\nHet motto: "EKC, dat ben jij."',
+          titel: 'De klantreisregisseur',
+          tekst: 'Stel: je bent 18 en wilt afrijden. Is de website duidelijk? Snap je welke stap je moet zetten? Klantreisregisseurs kijken door de ogen van de klant, over afdelingen heen, en ontwerpen samen met de divisies verbeteringen. Een succes: de rijscholenzoeker.\n\nDe klantreis verandert ook. Door vergrijzing verschuift de aandacht van het rijbewijs HALEN naar het rijbewijs HOUDEN.\n\nKlantgericht is niet "u vraagt, wij draaien". En het geldt niet alleen voor externe klanten: collega\'s zijn interne klanten. Daarom: "EKC, dat ben jij!"',
         },
-        vindplaats: 'ekc_3/aquarium',
+        vindplaats: 'ekc_3/klantreis',
       },
     ],
   },

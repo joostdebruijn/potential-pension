@@ -138,7 +138,7 @@ function renderTeams(prev) {
     col.innerHTML = '';
     col.append(
       h('div', { class: 'tc-name' }, T.name.toUpperCase(), h('span', { style: { fontSize: '14px' } }, `🔑 ${T.keyName}`)),
-      h('div', { class: 'tc-learn' }, `Leert alles over ${T.learnsFull}`),
+      h('div', { class: 'tc-learn' }, `Leert alles over ${T.learnsFull || T.learns}`),
       h('div', { class: 'tc-score', id: `score-${t}` }, Math.round(H.shown[t])),
       h('div', { class: 'tc-stats' },
         h('div', {}, h('b', {}, `${P.answered}/${P.total}`), 'goed'),

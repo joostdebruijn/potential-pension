@@ -1,8 +1,8 @@
 # 🏨 Potential Pension
 
 Een educatieve multiplayer browsergame in Habbo-stijl voor het **CBR Potentialprogramma**.
-Twee teams van vier leren in 15 minuten alles over **EKC** (Expertisecentrum Klant Contact) en
-**CCV** (Contactcommissie Vakbekwaamheid), met en tegen elkaar.
+Twee teams van vier leren in 15 minuten alles over **EKC** (Expertisecentrum Klant en Communicatie) en
+**CCV** (Contactcommissie Chauffeurs Vakbekwaamheid), met en tegen elkaar.
 
 > Door een computerstoring bij ICT zijn de toegangspassen verwisseld: Team EKC komt alleen in de CCV-kamers en Team CCV
 > alleen in de EKC-kamers. De antwoorden die jij nodig hebt liggen dus precies daar waar jij níét
@@ -74,7 +74,8 @@ nog over was: klik in de regie op Hervatten. Spelers die hun pagina verversen ko
 
 | Actie | Punten |
 |---|---|
-| Goed antwoord | **+100** |
+| Goed antwoord, nadat je team de infokaart via de Buizenpost kreeg | **+100** |
+| Goed antwoord zonder infokaart | **+50** |
 | Fout antwoord | **−20** en die vraag is 20 seconden geblokkeerd voor het team (tegen gokken) |
 | Infokaart delen via de Buizenpost (eerste keer per kaart) | **+40** voor het delende team |
 | Assist: het andere team beantwoordt die vraag daarna goed | **+25** extra voor de deler |
@@ -83,7 +84,8 @@ nog over was: klik in de regie op Hervatten. Spelers die hun pagina verversen ko
   kaart komt in de **Rugzak** van je hele team. Groen vinkje = al gevonden door je team.
 - Infokaarten in de CCV-vleugel horen bij de vragen van Team CCV (en worden gevonden door Team EKC),
   en andersom. Delen gaat via de **📮 Buizenpost** (dat levert punten op) of gewoon door te roepen
-  (dat levert geen punten op 😉).
+  (dat levert geen punten op 😉). Je mag elke vraag ook zonder infokaart beantwoorden, maar dan
+  is een goed antwoord maar de helft waard.
 - Open vragen zijn tolerant voor hoofdletters, leestekens en één tikfout bij langere woorden.
 - Het **Opdrachtenboek** toont de 10 vragen van je eigen team en laat zien wanneer er een tip binnen is.
 - **Portofoon**: zet de chat op 📻 om alleen met je eigen team te praten.
@@ -115,15 +117,16 @@ hierboven.
 
 **Waar kan een infokaart liggen?** Elk meubel met een `id` in `shared/world.js`. Open
 `/preview.html`, kies een kamer en klik op een meubel: onderin zie je de sleutel (bijv.
-`ekc_3/aquarium`). Bij het opstarten waarschuwt de server als een vindplaats niet bestaat.
+`ccv_4/boot`). Bij het opstarten waarschuwt de server als een vindplaats niet bestaat.
 
 Beschikbare vindplaatsen nu:
 
 | CCV-vleugel (gevonden door Team EKC) | EKC-vleugel (gevonden door Team CCV) |
 |---|---|
-| `ccv_1/scherm`, `ccv_1/katheder`, `ccv_1/examenplek`, `ccv_1/prijzenkast` | `ekc_1/dashboard`, `ekc_1/wandtelefoon`, `ekc_1/werkplek`, `ekc_1/belcel` |
-| `ccv_2/stelling`, `ccv_2/dozen`, `ccv_2/dossierkast` | `ekc_2/boekenkast`, `ekc_2/prikbord`, `ekc_2/computer` |
-| `ccv_3/whiteboard`, `ccv_3/koffie`, `ccv_3/werkplek` | `ekc_3/koffie`, `ekc_3/taart`, `ekc_3/aquarium` |
+| Examenzaal: `ccv_1/scherm` | Klantenservice: `ekc_1/dashboard`, `ekc_1/wandtelefoon`, `ekc_1/werkplek`, `ekc_1/belcel` |
+| Archief: `ccv_2/stelling`, `ccv_2/dozen`, `ccv_2/dossierkast` | Communicatie: `ekc_2/prikbord`, `ekc_2/overleg`, `ekc_2/campagne` |
+| Kantoortuin: `ccv_3/whiteboard`, `ccv_3/koffie`, `ccv_3/werkplek` | Klantreislab: `ekc_3/klantreis`, `ekc_3/klantbelofte`, `ekc_3/computer` |
+| Examenterrein (buiten): `ccv_4/vrachtwagen`, `ccv_4/trekker`, `ccv_4/boot` | |
 
 Wil je meer vindplaatsen: geef een meubel in `shared/world.js` een `id`.
 
@@ -131,13 +134,15 @@ Wil je meer vindplaatsen: geef een meubel in `shared/world.js` een `id`.
 
 ## Kamers aanpassen 🛋
 
-`shared/world.js` beschrijft alle 19 kamers: receptie, twee gangen, 3 CCV-kamers, 3 EKC-kamers en
+`shared/world.js` beschrijft alle 20 kamers: receptie, twee gangen, 4 CCV-kamers (waarvan één buiten), 3 EKC-kamers en
 de niet-in-scope afdelingen (Theorie, RG, RV, BBJZ, O&I, HR, I&FZ, IAD, F&C, ICT), elk met de
 namen van het presentatieduo. Per kamer stel je in:
 
 - `w`, `h`: afmetingen in tegels
-- `floor` / `wall`: stijl (`checker`, `wood`, `tiles`, `carpet`, `asphalt` / `plain`, `stripes`,
-  `wainscot`, `brick`, `dots`, `panel`) en kleuren
+- `floor` / `wall`: stijl (`checker`, `wood`, `tiles`, `carpet`, `asphalt`, `terrain` / `plain`, `stripes`,
+  `wainscot`, `brick`, `dots`, `panel`, `sky`) en kleuren. Voor een buitenkamer: `terrain` met
+  `areas` (`asphalt`, `water`, `planks`; de rest is gras, water is niet beloopbaar) en `sky` (hek met lucht),
+  zie `ccv_4`
 - `doors`: deuren in de linker- (`L`) of rechtermuur (`R`) met bestemming
 - `furni`: meubels. `F(type, x, y, opties)` voor de vloer, `W(type, muur, positie, hoogte)` voor aan de muur.
   Opties: `r: 1` (spiegelen), `back: true` (stoel met rug naar je toe), `id`, `info: { titel, tekst }`
