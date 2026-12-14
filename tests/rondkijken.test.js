@@ -307,7 +307,7 @@ test('dagen uit en weer aan: modus, teams, stand en voortgang blijven; vertrokke
   const q = await connect(port), w = once(q, 'welcome'), ex = once(q, 'explore');
   q.emit('hello', { token: 'tok-0' }); await w;
   assert.deepEqual((await ex).read.map((r) => r.qid), ['CCV-1']);
-  // 60 vertrokken gasten staan op papier rond het startpunt; nieuwkomers krijgen toch elk een eigen plek
+  // 60 vertrokken gasten staan op papier op elke tegel rond het startpunt (7,9); nieuwkomers krijgen toch elk een eigen plek
   const spots = new Set(), socks = [];
   for (let i = 0; i < 5; i++) { const s = await checkin(port, `Nieuw${i}`); socks.push(s); const me = (await fresh(h)).players.find((p) => p.id === s.me.id); spots.add(`${me.x},${me.y}`); }
   assert.equal(spots.size, 5);
@@ -318,5 +318,5 @@ test('dagen uit en weer aan: modus, teams, stand en voortgang blijven; vertrokke
   for (const s of [h, q, ...socks]) s.close();
 }, () => state({
   savedAt: Date.now() - 3 * 24 * 3600_000, exploreFrom: 'ended', teams: { CCV: freshTeam(70), EKC: freshTeam() },
-  players: [...Array.from({ length: 60 }, (_, i) => guest(i, { room: 'lobby', x: 4 + (i % 7), y: 6 + (i % 5), offlineAt: undefined })), guest('t', { name: 'Teamlid', team: 'CCV', walkIn: false })],
+  players: [...Array.from({ length: 60 }, (_, i) => guest(i, { room: 'lobby', x: 4 + (i % 7), y: 6 + (i % 6), offlineAt: undefined })), guest('t', { name: 'Teamlid', team: 'CCV', walkIn: false })],
 })));
