@@ -157,6 +157,9 @@ export function makeSprite(drawFn, mirror = false, outlineColor = null) {
 
 export function spriteHit(s, lx, ly) {
   // lx, ly relatief aan de linkerbovenhoek van de sprite
+  // Muurobjecten (t: 4.6) en lopende avatars staan op een gebroken positie: rond af op
+  // een hele pixel, anders is alpha[...] undefined en mist elke klik.
+  lx = Math.round(lx); ly = Math.round(ly);
   if (lx < 0 || ly < 0 || lx >= s.w || ly >= s.h) return false;
   return s.alpha[(ly * s.w + lx) * 4 + 3] > 40;
 }
