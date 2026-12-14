@@ -50,6 +50,7 @@ body.regie { background: radial-gradient(ellipse at top, #2b2347, #120d22 70%); 
 /* Vrij rondkijken: geen teams, klok of samenwerkingsmeter; wel bezoekers en de QR-code */
 .explore-col { display: none; background: linear-gradient(160deg, var(--plum3), var(--plum)); }
 .explore .explore-col { display: flex; }
+.explore .feed .fi:not(.vrij) { display: none; } /* nieuws over een eerder spel */
 .explore #col-CCV, .explore #col-EKC, .explore .coop, .explore .rg-timer, .explore .rg-ctrl { display: none; }
 .explore #col-visitors { order: -1; }
 .explore .rg-toggles { margin-left: auto; }

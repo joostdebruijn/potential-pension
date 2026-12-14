@@ -175,6 +175,7 @@ body.authpage { overflow: auto; background: radial-gradient(ellipse at top, #2b2
 .door-label.zone-ekc { background: var(--ekc-d); }
 .plaque-label { font: 700 10px var(--read); color: var(--gold); white-space: nowrap; letter-spacing: 1px; text-shadow: 1px 1px 0 #000; }
 .bubble {
+  color: var(--ink); /* niet erven: de regiekamer heeft lichte tekst op een donkere achtergrond */
   display: block; max-width: min(360px, 82vw); padding: 4px 10px 4px 4px; background: #fff; border: 2px solid var(--ink);
   border-radius: 9px; font: 15px var(--read); line-height: 1.2; box-shadow: 2px 2px 0 rgba(0,0,0,.25); transition: transform .45s ease, opacity .45s;
 }

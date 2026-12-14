@@ -18,7 +18,7 @@ const store = {
 
 const S = {
   me: null, team: null, config: { clues: {}, punten: {} },
-  phase: 'lobby', remainingMs: 0, stateAt: 0, teams: null, counts: {}, roster: [],
+  phase: 'lobby', remainingMs: 0, stateAt: 0, teams: null, counts: {},
   room: null, myPos: null, teamState: null, pendingInspect: null,
   chan: 'room', chatLog: [], selQ: 0, seenPost: new Set(JSON.parse(store.get('pp-seen') || '[]')),
   read: [], // vrij rondkijken: zelf gelezen infokaarten
@@ -677,7 +677,7 @@ function applyState(st) {
   if (!st) return;
   const prev = S.phase;
   S.phase = st.phase; S.remainingMs = st.remainingMs; S.stateAt = Date.now();
-  S.teams = st.teams; S.counts = st.counts || {}; S.roster = st.roster || [];
+  S.teams = st.teams; S.counts = st.counts || {};
   view.phase = st.phase;
   if (prev !== st.phase) checkinNote();
   if (prev !== st.phase && S.me) onPhase(prev, st.phase);
@@ -692,7 +692,9 @@ function onPhase(prev, now) {
   if (now === 'explore' || prev === 'explore') {
     // vensters en kaarten van de vorige modus horen hier niet meer thuis
     ['bag', 'help'].forEach((w) => isOpen(w) && closeWin(w));
-    $('#modal').classList.add('hidden'); $('#reveal').classList.add('hidden');
+    if (!$('#modal .postcard.alert')) $('#modal').classList.add('hidden'); // berichten van de directie laten staan
+    $('#reveal').classList.add('hidden');
+    tickQ.length = 0; $('#ticker').innerHTML = '';
     toast(now === 'explore' ? 'Alle deuren staan open. Kijk vrij rond!' : 'Het vrij rondkijken is afgelopen.', { icon: now === 'explore' ? '🚶' : '🛎' });
   }
   if (now === 'lobby' || now === 'explore') { $('#endover').classList.add('hidden'); $('#bigover').classList.add('hidden'); view.disco = false; }
@@ -768,7 +770,7 @@ socket.on('fx', (fx) => {
   if (fx.type === 'countdown') countdown(fx.until);
   if (fx.type === 'go') { bigText('OPEN!', 'go'); sfx.go(); setTimeout(() => $('#bigover').classList.add('hidden'), 1100); toast('De deuren zijn open! Op ontdekkingstocht!', { icon: '🔑' }); }
   if (fx.type === 'end') endOverlay(fx);
-  if (fx.type === 'reset') { $('#endover').classList.add('hidden'); $('#bigover').classList.add('hidden'); toast('Het spel is gereset door de directie.', { icon: '🔄' }); }
+  if (fx.type === 'reset') { $('#endover').classList.add('hidden'); $('#bigover').classList.add('hidden'); toast(exploring() ? 'De directie heeft de leesvoortgang gewist.' : 'Het spel is gereset door de directie.', { icon: '🔄' }); }
 });
 socket.on('kicked', ({ text }) => {
   store.set('pp-token', null);

@@ -159,7 +159,7 @@ test('herstart tijdens het spel: status atomair bewaard, spel komt gepauzeerd te
     const st2 = await once(h2, 'host:state');
     assert.equal(st2.phase, 'paused');
     assert.ok(st2.remainingMs > st.durationMs - 3000 && st2.remainingMs <= st.durationMs, `resterende tijd ${st2.remainingMs} vs ${st.durationMs}`);
-    assert.ok(st2.roster.some((x) => x.name === 'Bob'));
+    assert.ok(st2.players.some((x) => x.name === 'Bob'));
     h2.close();
 
     // kapot state-bestand: server start toch, met een waarschuwing

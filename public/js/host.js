@@ -66,7 +66,9 @@ socket.on('room:enter', ({ room, players }) => {
   cam.setRoom(ROOM[room], players);
   cam.phase = H.st?.phase || 'lobby';
   cam.disco = H.st?.phase === 'ended' && room === 'lobby';
-  $('#cam-name').textContent = `${ROOM[room].name} · ${players.filter((p) => !p.bot).length} spelers`;
+  const n = players.filter((p) => !p.bot).length;
+  const who = H.st?.phase === 'explore' ? ['bezoeker', 'bezoekers'] : ['speler', 'spelers'];
+  $('#cam-name').textContent = `${ROOM[room].name} · ${n} ${who[n === 1 ? 0 : 1]}`;
 });
 socket.on('p:join', (p) => cam.room && cam.addPlayer(p));
 socket.on('p:leave', ({ id }) => cam.removePlayer(id));
@@ -90,8 +92,9 @@ $('#explore').onclick = () => {
   if (H.st?.phase !== 'explore') return socket.emit('host:cmd', { cmd: 'explore' });
   if (confirm('Vrij rondkijken stoppen? Iedereen gaat terug naar de receptie.')) socket.emit('host:cmd', { cmd: 'exploreStop' });
 };
-$('#reset').onclick = () => { if (confirm('Spel resetten? Scores en voortgang worden gewist, spelers blijven ingecheckt.')) socket.emit('host:cmd', { cmd: 'reset' }); };
-$('#reset-all').onclick = () => { if (confirm('ALLES wissen? Iedereen wordt uitgecheckt en moet opnieuw inchecken.')) socket.emit('host:cmd', { cmd: 'resetAll' }); };
+const inExplore = () => H.st?.phase === 'explore';
+$('#reset').onclick = () => { if (confirm(inExplore() ? 'Leesvoortgang en de stand van het vorige spel wissen? Iedereen blijft ingecheckt en het vrij rondkijken blijft aan.' : 'Spel resetten? Scores en voortgang worden gewist, spelers blijven ingecheckt.')) socket.emit('host:cmd', { cmd: 'reset' }); };
+$('#reset-all').onclick = () => { if (confirm(`ALLES wissen? Iedereen wordt uitgecheckt en moet opnieuw inchecken.${inExplore() ? ' Het vrij rondkijken blijft aan.' : ''}`)) socket.emit('host:cmd', { cmd: 'resetAll' }); };
 $('#alert-form').onsubmit = (e) => { e.preventDefault(); const t = $('#alert-text').value.trim(); if (!t) return; socket.emit('host:cmd', { cmd: 'alert', text: t }); $('#alert-text').value = ''; toast('Hotel alert verstuurd', { icon: '📣' }); };
 $('#music').onclick = () => { setMusic(!isMusic()); $('#music').classList.toggle('gold', isMusic()); };
 const beamer = () => { document.body.classList.toggle('beamer'); setTimeout(() => cam.resize(), 50); };
@@ -100,13 +103,22 @@ addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; i
 if (qs.has('beamer')) document.body.classList.add('beamer');
 
 // ------------------------------------------------------------ state
+// De spelerslijsten worden bij elke update opnieuw opgebouwd. Niet terwijl er een muisknop
+// ingedrukt is: dan zou de knop onder de muis verdwijnen en de klik verloren gaan.
+let pressing = false, prevTeams = null;
+function renderPeople() {
+  if (pressing || !H.st) return;
+  if (inExplore()) renderVisitors(); else { renderTeams(prevTeams); prevTeams = H.st; }
+}
+addEventListener('pointerdown', () => { pressing = true; });
+for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => setTimeout(() => { if (pressing) { pressing = false; renderPeople(); } }, 50));
 socket.on('host:state', (st) => {
-  const prev = H.st;
   H.st = st; H.at = Date.now();
   cam.phase = st.phase;
   if (H.lastPhase !== st.phase) onPhase(H.lastPhase, st.phase);
   H.lastPhase = st.phase;
-  if (st.phase === 'explore') renderVisitors(); else { renderTeams(prev); renderCoop(); }
+  renderPeople();
+  if (st.phase !== 'explore') renderCoop();
   renderJoin();
   const ph = $('#phase');
   ph.textContent = { lobby: 'LOBBY · WACHT OP START', countdown: 'AFTELLEN…', running: '● SPEL LOOPT', paused: '⏸ GEPAUZEERD', ended: '🏁 AFGELOPEN', explore: '🚶 VRIJ RONDKIJKEN' }[st.phase];
@@ -114,6 +126,7 @@ socket.on('host:state', (st) => {
   const ex = $('#explore');
   ex.textContent = st.phase === 'explore' ? '⏹ Stop rondkijken' : '🚶 Vrij rondkijken';
   ex.classList.toggle('red', st.phase === 'explore');
+  $('#reset').textContent = st.phase === 'explore' ? '🔄 Wis voortgang' : '🔄 Reset spel';
   ex.disabled = !['lobby', 'ended', 'explore'].includes(st.phase);
   for (const b of document.querySelectorAll('[data-cmd]')) {
     const c = b.dataset.cmd;
@@ -125,6 +138,7 @@ function onPhase(prev, now) {
   document.body.classList.toggle('explore', now === 'explore');
   if (now === 'explore' || prev === 'explore') setTimeout(() => cam.resize(), 50);
   if (now === 'lobby' || now === 'explore') { $('#winner').classList.add('hidden'); }
+  cam.disco = now === 'ended' && cam.room?.id === 'lobby';
   if (now === 'ended') watch('lobby');
 }
 function remaining() { const st = H.st; if (!st) return 0; return st.phase === 'running' ? Math.max(0, st.remainingMs - (Date.now() - H.at)) : st.remainingMs; }
@@ -236,7 +250,7 @@ socket.on('state', () => {});
 
 // ------------------------------------------------------------ feed & chat
 function addFeed(it) {
-  const el = h('div', { class: 'fi', style: { '--tc': it.team ? TEAMS[it.team].color : '#ffcf4a' } }, h('time', {}, new Date(it.ts).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })), `${it.icon} ${it.text}`);
+  const el = h('div', { class: `fi ${it.explore ? 'vrij' : ''}`, style: { '--tc': it.team ? TEAMS[it.team].color : '#ffcf4a' } }, h('time', {}, new Date(it.ts).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })), `${it.icon} ${it.text}`);
   $('#feed').prepend(el);
   while ($('#feed').children.length > 120) $('#feed').lastChild.remove();
 }

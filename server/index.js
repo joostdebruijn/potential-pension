@@ -74,10 +74,8 @@ function loadState() {
     if (e.code !== 'ENOENT') console.warn(`⚠  Opgeslagen spelstatus onleesbaar, er wordt een nieuw spel gestart: ${e.message}`);
     return;
   }
-  if (Date.now() - raw.savedAt > 6 * 3600_000) {
-    if (raw.phase === 'explore') S.phase = 'explore'; // vrij rondkijken blijft aan tot de regie het uitzet
-    return;
-  }
+  // Een oud spel niet oprakelen. Vrij rondkijken blijft wel aan tot de regie het uitzet, hoe lang de server ook uit stond.
+  if (Date.now() - raw.savedAt > 6 * 3600_000 && raw.phase !== 'explore') return;
   Object.assign(S, { phase: raw.phase, endsAt: raw.endsAt, exploreFrom: raw.exploreFrom || 'lobby', remainingMs: raw.remainingMs, startedAt: raw.startedAt, teams: raw.teams, feed: raw.feed || [] });
   if (S.phase === 'countdown') S.phase = 'lobby';
   // Liep het spel? Dan pauzeren met de resterende tijd van het moment van opslaan:
@@ -88,7 +86,7 @@ function loadState() {
     S.feed.push({ ts: Date.now(), text: 'De server is herstart; het spel staat op pauze.', team: null, icon: '⏸', pub: true });
   }
   for (const p of raw.players || []) {
-    Object.assign(p, { online: false, socketId: null, path: [], action: null });
+    Object.assign(p, { online: false, socketId: null, path: [], action: null, offlineAt: p.offlineAt || Date.now() });
     if (!ROOM[p.room]) p.room = 'lobby';
     S.players.set(p.id, p); tokens.set(p.token, p.id);
   }
@@ -168,7 +166,7 @@ const teamChan = (t) => `team:${t}`;
 const socketOf = (p) => (p.socketId ? io.sockets.sockets.get(p.socketId) : null);
 
 function feed(text, opts = {}) {
-  const item = { ts: now(), text, team: opts.team || null, icon: opts.icon || '•', pub: opts.pub !== false };
+  const item = { ts: now(), text, team: opts.team || null, icon: opts.icon || '•', pub: opts.pub !== false, explore: exploring() };
   S.feed.push(item); if (S.feed.length > 200) S.feed.shift();
   io.to('hosts').emit('feed', item);
   if (item.pub) io.emit('ticker', item);
@@ -196,7 +194,6 @@ function publicState() {
     countdownEnds: S.countdownEnds, endedReason: S.endedReason,
     teams: { CCV: prog('CCV'), EKC: prog('EKC') },
     counts,
-    roster: humans().map((p) => ({ id: p.id, name: p.name, team: teamOf(p), look: p.look, online: p.online, room: p.room })),
   };
 }
 function broadcastState() { io.emit('state', publicState()); }
@@ -243,7 +240,17 @@ function hostState() {
     rooms: ROOMS.map((r) => ({ id: r.id, name: r.name, cat: r.cat, zone: r.zone })),
   };
 }
-function pushHosts() { io.to('hosts').emit('host:state', hostState()); }
+// Hoogstens een paar keer per seconde: hostState bevat alle spelers, en bij een volle
+// rondgang (of iedereen tegelijk naar de receptie) verandert er van alles vlak na elkaar.
+const HOST_PUSH_MS = 250;
+let hostTimer = null, lastHostPush = 0;
+function pushHosts() {
+  if (hostTimer || !io.sockets.adapter.rooms.has('hosts')) return;
+  hostTimer = setTimeout(() => {
+    hostTimer = null; lastHostPush = now();
+    io.to('hosts').emit('host:state', hostState());
+  }, Math.max(0, lastHostPush + HOST_PUSH_MS - now()));
+}
 
 const changed = () => { dirty = true; broadcastState(); pushHosts(); };
 
@@ -265,7 +272,7 @@ function pickTeam() {
 function spawnFor(roomId, doorId, who) {
   const room = ROOM[roomId];
   const g = grid(roomId);
-  const taken = [...S.players.values()].filter((p) => p !== who && p.room === roomId).map((p) => `${p.x},${p.y}`);
+  const taken = [...S.players.values()].filter((p) => p !== who && p.room === roomId && (p.online || p.bot)).map((p) => `${p.x},${p.y}`);
   const pick = (bx, by, radius) => {
     const opts = [];
     for (let r = 0; r <= radius && !opts.length; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
@@ -283,6 +290,8 @@ function spawnFor(roomId, doorId, who) {
 function enterRoom(p, roomId, doorId) {
   const old = p.room;
   const s = socketOf(p);
+  // Wie er niet is, verhuist alleen op papier; de plek wordt bepaald bij terugkomst (bind)
+  if (!s && !p.bot) { Object.assign(p, { room: roomId, path: [], sit: false, action: null }); dirty = true; return; }
   if (old && s) s.leave(roomChan(old));
   if (old) io.to(roomChan(old)).emit('p:leave', { id: p.id });
   const sp = spawnFor(roomId, doorId, p);
@@ -292,16 +301,32 @@ function enterRoom(p, roomId, doorId) {
     s.emit('room:enter', roomSnapshot(roomId));
   }
   io.to(roomChan(roomId)).except(p.socketId || '').emit('p:join', pub(p));
-  if (!p.bot) {
+  if (!p.bot && S.phase === 'running') {
     p.visited = p.visited || {};
     const r = ROOM[roomId];
-    if (!p.visited[roomId] && (r.zone === 'ccv' || r.zone === 'ekc') && S.phase === 'running') {
+    if (!p.visited[roomId] && (r.zone === 'ccv' || r.zone === 'ekc')) {
       feed(`${p.name} sluipt ${r.name} binnen`, { team: p.team, icon: '🚪', pub: false });
     }
     p.visited[roomId] = 1;
   }
   dirty = true;
   pushHosts();
+}
+
+function allToLobby() {
+  for (const p of humans()) if (p.room !== 'lobby') enterRoom(p, 'lobby');
+  pushHosts();
+}
+
+// Bezoekers zonder team die al een tijd weg zijn opruimen: vrij rondkijken kan dagen aan staan
+const GUEST_KEEP_MS = 24 * 3600_000, GUEST_KEEP_AFTER_MS = 10 * 60_000;
+function pruneGuests(maxAge = GUEST_KEEP_MS) {
+  const before = S.players.size;
+  for (const p of humans()) {
+    if (p.online || p.team || now() - (p.offlineAt || 0) < maxAge) continue;
+    S.players.delete(p.id); tokens.delete(p.token);
+  }
+  if (S.players.size !== before) { dirty = true; pushHosts(); }
 }
 
 function roomSnapshot(roomId) {
@@ -411,22 +436,25 @@ function endGame(reason) {
   feed(winner ? `Einde spel! ${TEAMS[winner].name} wint met ${Math.max(a, b)} punten!` : `Einde spel! Gelijkspel met ${a} punten!`, { icon: '🏆' });
   io.emit('fx', { type: 'end', winner, scores: { CCV: a, EKC: b }, reason });
   // iedereen naar de lobby voor het afterparty-gevoel
-  for (const p of S.players.values()) if (!p.bot && p.room !== 'lobby') enterRoom(p, 'lobby');
+  allToLobby();
   changed(); pushTeams();
 }
 // Vrij rondkijken: geen teams, vragen of punten; alle deuren open. De stand van een afgelopen spel blijft bewaard.
 function startExplore() {
   if (S.phase !== 'lobby' && S.phase !== 'ended') return;
   S.exploreFrom = S.phase; S.phase = 'explore';
+  resyncPlayers(); // eerst omschakelen: de client ruimt dan het oude spelnieuws op
   feed('Alle deuren staan open: kijk vrij rond!', { icon: '🚶' });
-  resyncPlayers(); changed();
+  changed();
 }
 function stopExplore() {
   if (!exploring()) return;
   S.phase = S.exploreFrom;
+  pruneGuests(GUEST_KEEP_AFTER_MS); // vertrokken bezoekers horen niet op de gastenlijst van het spel
+  allToLobby();
+  resyncPlayers();
   feed('Het vrij rondkijken is afgelopen. Iedereen is terug in de receptie.', { icon: '🛎' });
-  for (const p of S.players.values()) if (!p.bot && p.room !== 'lobby') enterRoom(p, 'lobby');
-  resyncPlayers(); changed();
+  changed();
 }
 // Wie tijdens het rondkijken incheckte heeft nog geen team; dat volgt zodra er weer een spel is
 function assignWalkIn(p) {
@@ -453,8 +481,9 @@ function resyncPlayers() {
   for (const r of ROOMS) io.to(roomChan(r.id)).emit('room:enter', roomSnapshot(r.id));
 }
 function resetGame(all) {
+  // Vrij rondkijken blijft aan: alleen 'Stop rondkijken' zet het uit. Daarna begint een schoon spel.
   const wasExploring = exploring();
-  S.phase = 'lobby'; S.endsAt = 0; S.remainingMs = DURATION_MS; S.endedReason = ''; S.startedAt = 0;
+  S.phase = wasExploring ? 'explore' : 'lobby'; S.exploreFrom = 'lobby'; S.endsAt = 0; S.remainingMs = DURATION_MS; S.endedReason = ''; S.startedAt = 0;
   S.teams = { CCV: freshTeam(), EKC: freshTeam() };
   S.feed = [];
   if (all) {
@@ -465,7 +494,8 @@ function resetGame(all) {
       S.players.delete(p.id); tokens.delete(p.token);
     }
   } else {
-    for (const p of humans()) { p.stats = { found: 0, shared: 0, correct: 0 }; p.visited = {}; p.deniedOnce = {}; p.read = {}; if (p.room !== 'lobby') enterRoom(p, 'lobby'); }
+    for (const p of humans()) { p.stats = { found: 0, shared: 0, correct: 0 }; p.visited = {}; p.deniedOnce = {}; p.read = {}; }
+    allToLobby();
   }
   if (wasExploring) resyncPlayers();
   io.emit('fx', { type: 'reset' });
@@ -705,7 +735,7 @@ io.on('connection', (socket) => {
   function bind(p) {
     const prev = socketOf(p);
     if (prev && prev.id !== socket.id) { prev.emit('kicked', { text: 'Je bent in een ander venster ingecheckt.' }); prev.disconnect(true); }
-    me = p; p.socketId = socket.id; p.online = true;
+    me = p; p.socketId = socket.id; p.online = true; p.offlineAt = 0;
     socket.join('players');
     assignWalkIn(p);
     if (p.team) socket.join(teamChan(p.team));
@@ -843,7 +873,7 @@ io.on('connection', (socket) => {
         S.players.delete(p.id); tokens.delete(p.token); changed(); break;
       }
       case 'summon': { // iedereen naar de lobby
-        for (const p of humans()) if (p.room !== 'lobby') enterRoom(p, 'lobby');
+        allToLobby();
         break;
       }
     }
@@ -851,7 +881,7 @@ io.on('connection', (socket) => {
 
   on('disconnect', () => {
     if (me && me.socketId === socket.id) {
-      me.online = false; me.socketId = null; me.path = [];
+      me.online = false; me.socketId = null; me.path = []; me.offlineAt = now();
       io.to(roomChan(me.room)).emit('p:leave', { id: me.id });
       changed();
     }
@@ -866,6 +896,7 @@ setInterval(() => {
 }, 1000);
 setInterval(botTick, 1000);
 setInterval(saveState, 3000);
+setInterval(pruneGuests, 60_000);
 
 // Kan de server niet luisteren (bv. poort bezet)? Dan echt stoppen, ook met het vangnet onderaan.
 server.on('error', (e) => { console.error(`✖  Server kan niet starten: ${e.message}`); process.exit(1); });

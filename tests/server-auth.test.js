@@ -66,7 +66,11 @@ test.before(async () => {
   idp = await startMockIdp({ port: IDP_PORT, quiet: true });
   srv = await startServer();
 });
-test.after(async () => { srv?.kill('SIGTERM'); await idp?.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+test.after(async () => {
+  // eerst wachten tot de server echt weg is: die schrijft bij het afsluiten nog state.json
+  if (srv && srv.exitCode === null) await new Promise((r) => { srv.once('exit', r); srv.kill('SIGTERM'); });
+  await idp?.close(); fs.rmSync(dataDir, { recursive: true, force: true });
+});
 
 test('zonder sessie: pagina stuurt door naar login, met PKCE/state/nonce', async () => {
   const b = new Browser();
@@ -181,6 +185,29 @@ test('Socket.io: naam komt uit Entra, regie-auth volgt de rol', async () => {
   h.emit('host:auth', {});
   await once(h, 'host:ok');
   h.close();
+});
+
+test('vrij rondkijken: ook bezoekers moeten inloggen, en alleen de regie-rol zet het aan', async () => {
+  const sanne = new Browser(), joost = new Browser();
+  await sanne.login('sanne'); await joost.login('joost');
+  const h = socketFor(joost), s = socketFor(sanne);
+  await Promise.all([once(h, 'connect'), once(s, 'connect')]);
+  const ok = once(h, 'host:ok'); h.emit('host:auth', {}); await ok;
+  const state = async (phase) => { for (;;) { const st = await once(h, 'host:state'); if (st.phase === phase) return st; } };
+  s.emit('host:auth', {}); s.emit('host:cmd', { cmd: 'explore' });
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal((await once(h, 'host:state')).phase, 'lobby');
+  h.emit('host:cmd', { cmd: 'explore' }); await state('explore');
+
+  const anon = socketFor(new Browser());
+  assert.equal((await once(anon, 'connect_error')).message, 'unauthorized'); anon.close();
+  assert.equal((await new Browser().get('/')).status, 302);
+
+  const w = once(s, 'welcome'); s.emit('checkin', { name: 'Iemand anders' });
+  const first = await w; assert.equal(first.me.name, 'Sanne'); assert.equal(first.me.team, null);
+  const w2 = once(s, 'welcome'); h.emit('host:cmd', { cmd: 'exploreStop' });
+  const after = await w2; assert.ok(after.me.team); assert.equal(after.identity.name, 'Sanne');
+  h.close(); s.close();
 });
 
 test('uitloggen: alleen vanaf eigen origin, met end_session-redirect', async () => {

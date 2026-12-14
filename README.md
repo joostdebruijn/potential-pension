@@ -64,6 +64,10 @@ Windows (PowerShell): `$env:HOST_PIN="geheim"; npm start`
 8. **🔄 Reset spel** wist scores en voortgang (spelers blijven ingecheckt).
    **🧹 Alles wissen** checkt ook iedereen uit.
 
+De spelstatus wordt elke paar seconden bewaard in `data/state.json`. Crasht of herstart de server,
+dan pakt hij het spel weer op. Liep het spel, dan komt het **gepauzeerd** terug met de tijd die er
+nog over was: klik in de regie op Hervatten. Spelers die hun pagina verversen komen terug als zichzelf.
+
 ### Vrij rondkijken (zonder spel)
 
 Met **🚶 Vrij rondkijken** in de regiekamer zet je het spel uit: alle deuren gaan open en iedereen
@@ -72,16 +76,18 @@ vragen, punten of klok. Bezoekers zien een groen vinkje bij kaarten die ze zelf 
 en kunnen die teruglezen; de regie ziet per bezoeker hoeveel kaarten gelezen zijn.
 
 - Aanzetten kan in de lobby of na afloop van een spel, niet terwijl er een spel loopt.
-- Er is geen maximum aan het aantal bezoekers.
+- ⚠ Op de infokaarten staan de antwoorden op de quizvragen. Wil je nog spelen, zet het rondkijken
+  dan pas **na** het spel aan.
+- Met `AUTH_MODE=oidc` moeten ook bezoekers inloggen met hun CBR-account.
 - De modus blijft aan, ook na een herstart van de server, tot je op **⏹ Stop rondkijken** klikt.
   Iedereen gaat dan terug naar de receptie. Teams en de stand van een eerder spel blijven bewaard;
   wie tijdens het rondkijken incheckte krijgt alsnog een team (zolang er plek is).
+- **🔄 Wis voortgang** wist de leesvoortgang én de stand van het vorige spel; **🧹 Alles wissen**
+  checkt iedereen uit. In beide gevallen blijft het rondkijken aan.
+- Het aantal bezoekers is niet begrensd zoals bij de teams. Wie geen team heeft en langer dan 24 uur
+  weg is, wordt opgeruimd (bij het stoppen van de modus al na 10 minuten) en checkt daarna opnieuw in.
 - Teksten die over het spel gaan hebben in `shared/world.js` een eigen variant voor deze modus:
   `infoVrij` (naast `info`) en `descVrij` (naast `desc`).
-
-De spelstatus wordt elke paar seconden bewaard in `data/state.json`. Crasht of herstart de server,
-dan pakt hij het spel weer op. Liep het spel, dan komt het **gepauzeerd** terug met de tijd die er
-nog over was: klik in de regie op Hervatten. Spelers die hun pagina verversen komen terug als zichzelf.
 
 ---
 
