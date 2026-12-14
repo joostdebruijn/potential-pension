@@ -8,6 +8,7 @@ body.regie { background: radial-gradient(ellipse at top, #2b2347, #120d22 70%); 
 .rg-phase { font: 700 15px var(--label); padding: 6px 10px; border: 2px solid var(--gold); color: var(--gold); border-radius: 8px; letter-spacing: 1px; }
 .rg-phase.running { border-color: var(--green); color: #7fe08a; animation: blink 2s infinite; }
 .rg-phase.paused { border-color: var(--red); color: #ff8a96; }
+.rg-phase.explore { border-color: var(--ekc); color: #8fd6ff; }
 .rg-timer { margin-left: auto; margin-right: auto; font: 700 54px var(--title); color: var(--gold); text-shadow: 4px 4px 0 var(--ink); background: var(--ink); border: 3px solid var(--gold); border-radius: 12px; padding: 2px 22px; min-width: 230px; text-align: center; }
 .rg-timer.warn { color: #ff6a7a; border-color: #ff6a7a; animation: pulse .5s infinite alternate; }
 .rg-ctrl { display: flex; gap: 6px; align-items: center; }
@@ -45,6 +46,18 @@ body.regie { background: radial-gradient(ellipse at top, #2b2347, #120d22 70%); 
 .pl .acts { display: flex; gap: 3px; }
 .pl .acts button { font: 700 11px var(--read); border: 2px solid var(--ink); border-radius: 4px; background: var(--cream2); padding: 1px 4px; }
 .tc-pts { display: flex; gap: 4px; justify-content: center; }
+
+/* Vrij rondkijken: geen teams, klok of samenwerkingsmeter; wel bezoekers en de QR-code */
+.explore-col { display: none; background: linear-gradient(160deg, var(--plum3), var(--plum)); }
+.explore .explore-col { display: flex; }
+.explore #col-CCV, .explore #col-EKC, .explore .coop, .explore .rg-timer, .explore .rg-ctrl { display: none; }
+.explore #col-visitors { order: -1; }
+.explore .rg-toggles { margin-left: auto; }
+.beamer.explore .rg-toggles { margin-left: 0; }
+.explore .center { grid-template-rows: 1fr; }
+#col-join .qr { background: #fff; padding: 10px; border-radius: 12px; border: 3px solid var(--ink); }
+#col-join .qr svg { display: block; width: 100%; height: auto; }
+#col-join .url { font: 700 16px var(--read); background: rgba(0,0,0,.3); border-radius: 8px; padding: 6px 10px; overflow-wrap: anywhere; user-select: text; }
 
 .center { display: grid; grid-template-rows: 1fr auto; gap: 10px; min-height: 0; }
 .cam { position: relative; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; background: #0d0a18; box-shadow: 6px 6px 0 rgba(0,0,0,.4); min-height: 0; display: grid; grid-template-rows: auto 1fr; }

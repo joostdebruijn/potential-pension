@@ -1,7 +1,7 @@
 // =====================================================================
 //  POTENTIAL PENSION – spelerscliënt
 // =====================================================================
-import { ROOMS, ROOM, TEAMS, otherTeam, canEnter } from '/shared/world.js';
+import { ROOMS, ROOM, TEAMS, otherTeam, canEnter, roomDesc } from '/shared/world.js';
 import { meta, footprint } from '/shared/catalog.js';
 import { RoomView } from './room.js';
 import { HotelView } from './hotelview.js';
@@ -21,8 +21,13 @@ const S = {
   phase: 'lobby', remainingMs: 0, stateAt: 0, teams: null, counts: {}, roster: [],
   room: null, myPos: null, teamState: null, pendingInspect: null,
   chan: 'room', chatLog: [], selQ: 0, seenPost: new Set(JSON.parse(store.get('pp-seen') || '[]')),
+  read: [], // vrij rondkijken: zelf gelezen infokaarten
   revealPending: false, lastScores: {}, lastTick: -1,
 };
+
+const exploring = () => S.phase === 'explore';
+const cardTotal = () => Object.keys(S.config.clues || {}).length;
+const roomSub = (r) => (r.zone === 'flavour' ? `Presentatie: ${r.owner}` : roomDesc(r, S.phase));
 
 // ------------------------------------------------------------ kamerweergave
 const view = new RoomView($('#room-canvas'), $('#overlay'), {
@@ -38,7 +43,7 @@ function hover(hit, e) {
   let html = null;
   if (hit?.kind === 'furni') {
     const f = hit.f, m = meta(f.type);
-    if (S.config.clues?.[f.key]) html = view.foundKeys.has(f.key) ? `<b>${m.name}</b> · ✅ al gevonden` : `<b>${m.name}</b> · ✨ klik om te onderzoeken`;
+    if (S.config.clues?.[f.key]) html = view.foundKeys.has(f.key) ? `<b>${m.name}</b> · ✅ al ${exploring() ? 'gelezen' : 'gevonden'}` : `<b>${m.name}</b> · ✨ klik om te onderzoeken`;
     else if (f.info) html = `<b>${m.name}</b> · klik om te bekijken`;
     else if (f.action === 'jukebox') html = `<b>${m.name}</b> · klik voor muziek`;
     else if (m.seat) html = `<b>${m.name}</b> · klik om te zitten`;
@@ -53,7 +58,14 @@ function hover(hit, e) {
 
 // ------------------------------------------------------------ inchecken
 let hv = null, ciLook = null, ciPrev = null;
+function checkinNote() {
+  const el = $('#checkin .win-body > .ci-note');
+  el.dataset.game ??= el.innerHTML;
+  const html = exploring() ? 'Je kunt <b>vrij rondkijken</b>: alle deuren staan open. Klik in de kamers op objecten die glinsteren om meer te leren over CCV en EKC.' : el.dataset.game;
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
 function showCheckin() {
+  checkinNote();
   $('#hotelview').classList.remove('hidden');
   $('#game').classList.add('hidden');
   if (!hv) hv = new HotelView($('#hv-canvas'), $('#neon'));
@@ -98,6 +110,11 @@ function showReveal() {
   const el = $('#reveal');
   el.classList.remove('hidden');
   el.innerHTML = '';
+  if (exploring()) {
+    el.append(h('div', {}, h('div', { class: 'pausebox' }, 'WELKOM!', h('small', {}, 'Alle deuren staan open. Loop vrij rond en klik op objecten die glinsteren ✨ om meer te leren over CCV en EKC.')),
+      h('div', { style: { textAlign: 'center', marginTop: '20px' } }, h('button', { class: 'btn gold big', onclick: closeReveal }, 'Naar de receptie ▶'))));
+    return;
+  }
   if (!T) {
     el.append(h('div', {}, h('div', { class: 'pausebox' }, 'WELKOM, GAST!', h('small', {}, 'Beide teams zijn vol. Je kunt rondkijken in de openbare ruimtes.')),
       h('div', { style: { textAlign: 'center', marginTop: '20px' } }, h('button', { class: 'btn gold big', onclick: closeReveal }, 'Naar de receptie ▶'))));
@@ -152,10 +169,20 @@ function setupToolbar() {
 }
 
 // ------------------------------------------------------------ HUD
+const GAME_WINS = ['quest', 'post']; // vensters die alleen bij het spel horen
+function applyMode() {
+  const ex = exploring();
+  for (const w of GAME_WINS) { document.querySelector(`#toolbar [data-win="${w}"]`).classList.toggle('hidden', ex); if (ex && isOpen(w)) closeWin(w); }
+  $('#chat-chan').classList.toggle('hidden', ex);
+  if (ex && S.chan === 'team') setChan('room');
+  $('#toolbar [data-win="bag"] .tip').textContent = ex ? 'Gelezen infokaarten' : 'Rugzak (gevonden infokaarten)';
+  $('#toolbar [data-win="help"] .tip').textContent = ex ? 'Uitleg' : 'Uitleg & spelregels';
+  for (const t of ['CCV', 'EKC']) $(`#sp-${t}`)?.classList.toggle('hidden', ex);
+}
 function renderHud() {
   const r = S.room && ROOM[S.room];
   $('#hud-room').innerHTML = '';
-  if (r) $('#hud-room').append(h('div', { class: 'room-card' }, h('div', { class: 'rn' }, r.name), h('div', { class: 'ro' }, r.zone === 'flavour' ? `Presentatie: ${r.owner}` : r.desc)));
+  if (r) $('#hud-room').append(h('div', { class: 'room-card' }, h('div', { class: 'rn' }, r.name), h('div', { class: 'ro' }, roomSub(r))));
   const top = $('#hud-top');
   if (!top.dataset.built) {
     top.dataset.built = 1;
@@ -165,13 +192,14 @@ function renderHud() {
       h('div', { class: 'score-pill ekc', id: 'sp-EKC' }, h('span', { class: 'sc' }, '0'), h('span', {}, 'EKC')));
   }
   for (const t of ['CCV', 'EKC']) $(`#sp-${t}`).classList.toggle('mine', S.team === t);
+  applyMode();
   updateScores();
   const pass = $('#hud-pass');
   pass.innerHTML = '';
   const T = S.team && TEAMS[S.team];
   pass.append(h('div', { class: 'pass', style: { '--k1': T ? T.color : '#888', '--k2': T ? T.dark : '#444' }, title: 'Uitleg', onclick: () => toggleWindow('help') },
     h('img', { class: 'px', src: avatarDataURL(S.me.look, S.team, 2) }),
-    h('div', {}, h('div', { class: 'pt' }, T ? T.name.toUpperCase() : 'GAST'), h('div', { class: 'pk' }, T ? `🔑 Pas: ${T.keyName}` : 'Alleen openbare ruimtes'))));
+    h('div', {}, h('div', { class: 'pt' }, exploring() ? 'BEZOEKER' : T ? T.name.toUpperCase() : 'GAST'), h('div', { class: 'pk' }, exploring() ? '🔑 Alle deuren zijn open' : T ? `🔑 Pas: ${T.keyName}` : 'Alleen openbare ruimtes'))));
 }
 function updateScores() {
   if (!S.teams) return;
@@ -189,7 +217,8 @@ function remaining() {
 function updateTimer() {
   const el = document.getElementById('timer'); if (!el) return;
   let cls = 'timer', html;
-  if (S.phase === 'lobby') { cls += ' wait'; html = 'WACHT OP<br>STARTSEIN'; }
+  if (exploring()) html = `${S.read.length}/${cardTotal()}<small>INFOKAARTEN GELEZEN</small>`;
+  else if (S.phase === 'lobby') { cls += ' wait'; html = 'WACHT OP<br>STARTSEIN'; }
   else if (S.phase === 'countdown') { cls += ' wait'; html = 'DAAR GAAN<br>WE…'; }
   else if (S.phase === 'paused') { cls += ' wait'; html = `⏸ ${fmtTime(S.remainingMs)}<small>PAUZE</small>`; }
   else if (S.phase === 'ended') { html = `00:00<small>AFGELOPEN</small>`; }
@@ -211,11 +240,11 @@ function toggleWindow(id) {
   const defs = {
     nav: { title: 'Navigator', icon: icon('nav', 1), width: 360, x: 14, y: 90, render: renderNav },
     quest: { title: 'Opdrachtenboek', icon: icon('quest', 1), width: 640, x: Math.max(14, innerWidth / 2 - 320), y: 80, render: renderQuest },
-    bag: { title: 'Rugzak · gevonden infokaarten', icon: icon('bag', 1), width: 420, x: right, y: 90, render: renderBag },
+    bag: { title: exploring() ? 'Gelezen infokaarten' : 'Rugzak · gevonden infokaarten', icon: icon('bag', 1), width: 420, x: right, y: 90, render: renderBag },
     post: { title: 'Buizenpost · ontvangen', icon: icon('post', 1), width: 420, x: right - 30, y: 120, render: renderPost },
     wardrobe: { title: 'Kledingkast', icon: icon('wardrobe', 1), width: 430, x: 60, y: 100, render: renderWardrobe, onClose: () => wPrev?.stop() },
     chatlog: { title: 'Chatgeschiedenis', icon: icon('chat', 1), width: 380, x: 14, y: 120, render: renderChatlog },
-    help: { title: 'Uitleg & spelregels', icon: icon('help', 1), width: 520, x: Math.max(14, innerWidth / 2 - 260), y: 70, render: renderHelp },
+    help: { title: exploring() ? 'Uitleg' : 'Uitleg & spelregels', icon: icon('help', 1), width: 520, x: Math.max(14, innerWidth / 2 - 260), y: 70, render: renderHelp },
   };
   openWin(id, defs[id]);
   if (id === 'post' && S.teamState) { for (const i of S.teamState.inbox) S.seenPost.add(i.qid); store.set('pp-seen', JSON.stringify([...S.seenPost])); updateBadges(); }
@@ -230,13 +259,14 @@ function renderNav(b) {
     const acc = canEnter(r.id, S.team, S.phase);
     const n = S.counts[r.id] || 0;
     list.append(h('button', { class: `nav-room ${r.id === S.room ? 'here' : ''} ${acc.ok ? '' : 'locked'}`, onclick: () => navTo(r.id) },
-      h('div', {}, h('div', { class: 'nr' }, `${acc.ok ? '' : '🔒 '}${r.name}`), h('div', { class: 'nd' }, r.zone === 'flavour' ? `Presentatie: ${r.owner}` : r.desc)),
+      h('div', {}, h('div', { class: 'nr' }, `${acc.ok ? '' : '🔒 '}${r.name}`), h('div', { class: 'nd' }, roomSub(r))),
       h('span', { class: `cnt ${acc.ok ? (n ? 'some' : '') : 'lock'}` }, acc.ok ? `👤 ${n}` : '✖')));
   }
   b.append(list);
   if (S.navCat === 'CCV-vleugel' || S.navCat === 'EKC-vleugel') {
     const z = S.navCat === 'CCV-vleugel' ? 'CCV' : 'EKC';
-    b.append(h('p', { class: 'ci-note', style: { marginTop: '10px' } }, S.team && TEAMS[S.team].keyZone === z.toLowerCase()
+    if (exploring()) b.append(h('p', { class: 'ci-note', style: { marginTop: '10px' } }, `✨ Zoek naar glinsterende objecten: daar vind je infokaarten over ${z}.`));
+    else b.append(h('p', { class: 'ci-note', style: { marginTop: '10px' } }, S.team && TEAMS[S.team].keyZone === z.toLowerCase()
       ? `✅ Jouw pas werkt hier! Zoek naar glinsterende objecten: daar liggen infokaarten voor Team ${z}.`
       : `🔒 Jouw pas werkt hier niet. Alleen Team ${otherTeam(z)} komt hier binnen… vraag hen om hulp!`));
   }
@@ -286,7 +316,21 @@ function sendAnswer(q, value) {
   socket.emit('answer', { qid: q.id, value });
 }
 
+function renderRead(b) {
+  if (!S.read.length) {
+    b.append(h('div', { class: 'empty' }, h('span', { class: 'big' }, '🔎'), 'Nog niets gelezen. Klik in de CCV- en EKC-kamers op objecten die glinsteren; alles wat je opent kun je hier teruglezen.'));
+    return;
+  }
+  b.append(h('p', { class: 'ci-note', style: { marginTop: 0 } }, `Je hebt ${S.read.length} van de ${cardTotal()} infokaarten gelezen.`));
+  for (const t of ['CCV', 'EKC']) {
+    const cards = S.read.filter((c) => c.over === t);
+    if (cards.length) b.append(h('div', { class: 'cards', style: { marginBottom: '10px' } }, cards.map((c) => h('div', { class: 'icard', style: { '--tc': TEAMS[t].color } },
+      h('div', { class: 'ih' }, h('span', {}, c.card.titel), h('span', {}, t)),
+      h('div', { class: 'ib' }, c.card.tekst)))));
+  }
+}
 function renderBag(b) {
+  if (exploring()) return renderRead(b);
   const ts = S.teamState;
   if (!S.team || !ts) { b.append(h('div', { class: 'empty' }, 'Als gast kun je geen infokaarten verzamelen.')); return; }
   const O = TEAMS[otherTeam(S.team)];
@@ -348,7 +392,13 @@ function renderChatlog(b) {
 function renderHelp(b) {
   const p = S.config.punten || {};
   const T = S.team && TEAMS[S.team], O = S.team && TEAMS[otherTeam(S.team)];
-  b.append(h('div', { class: 'help' },
+  const ex = exploring();
+  b.append(h('div', { class: 'help' }, ex ? [
+    h('h4', {}, '🚶 Vrij rondkijken'),
+    h('p', {}, 'Alle deuren staan open. Loop rond op je eigen tempo en ontdek wat CCV en EKC doen.'),
+    h('h4', {}, '🔎 Infokaarten lezen'),
+    h('p', {}, 'Objecten die glinsteren ✨ bevatten een infokaart. Klik erop: je avatar loopt ernaartoe en de kaart gaat open. Een groen vinkje betekent dat je die kaart al hebt gelezen. Onder "Gelezen infokaarten" in de balk lees je alles terug.'),
+  ] : [
     h('h4', {}, '🎯 Het doel'),
     h('p', {}, T ? `Jij zit in ${T.name}. Jullie beantwoorden ${S.config.counts?.[S.team] || 10} vragen over ${T.learns}${T.learnsFull ? ` (${T.learnsFull})` : ''}. Het team met de meeste punten na ${Math.round((S.config.durationMs || 900000) / 60000)} minuten wint.` : 'Je bent gast: je kunt rondkijken, maar niet meespelen.'),
     h('h4', {}, '🔑 Het probleem'),
@@ -363,17 +413,18 @@ function renderHelp(b) {
       h('span', {}, 'Fout antwoord (en de vraag is even geblokkeerd)'), h('b', {}, `${p.fout} · ${p.foutPauzeSeconden}s`),
       h('span', {}, 'Infokaart delen via Buizenpost'), h('b', {}, `+${p.delen}`),
       h('span', {}, 'Assist: het andere team beantwoordt jouw gedeelde vraag goed'), h('b', {}, `+${p.assist}`)),
+  ],
     h('h4', {}, '🕹 Besturing'),
     h('ul', {},
       h('li', {}, 'Klik op de vloer om te lopen, of gebruik de ', h('kbd', {}, '←↑→↓'), ' pijltjestoetsen.'),
       h('li', {}, 'Sleep om de camera te verplaatsen, scroll of gebruik +/− om te zoomen.'),
       h('li', {}, h('kbd', {}, 'Enter'), ' om te chatten. ', h('kbd', {}, 'o/'), ' = zwaaien, ', h('kbd', {}, '/dans'), ', ', h('kbd', {}, '/zit'), '.'),
-      h('li', {}, 'Wissel de chat naar 📻 Portofoon om alleen met je eigen team te praten.'),
+      ex ? null : h('li', {}, 'Wissel de chat naar 📻 Portofoon om alleen met je eigen team te praten.'),
       h('li', {}, 'Klik op een andere speler om zijn of haar profiel te zien.'),
-      h('li', {}, 'De Navigator brengt je snel naar elke kamer waar je pas werkt.')),
+      h('li', {}, ex ? 'De Navigator brengt je snel naar elke kamer.' : 'De Navigator brengt je snel naar elke kamer waar je pas werkt.')),
     h('div', { style: { marginTop: '14px', display: 'flex', gap: '8px', justifyContent: 'flex-end' } },
       S.identity ? h('button', { class: 'btn small', onclick: logout }, 'Uitloggen') : null,
-      h('button', { class: 'btn small red', onclick: () => { if (confirm('Weet je zeker dat je wilt uitchecken? Je verlaat het spel.')) { socket.emit('checkout'); store.set('pp-token', null); setTimeout(() => (S.identity ? logout() : location.reload()), 150); } } }, 'Uitchecken'))));
+      h('button', { class: 'btn small red', onclick: () => { if (confirm(`Weet je zeker dat je wilt uitchecken?${exploring() ? '' : ' Je verlaat het spel.'}`)) { socket.emit('checkout'); store.set('pp-token', null); setTimeout(() => (S.identity ? logout() : location.reload()), 150); } } }, 'Uitchecken'))));
 }
 
 function updateBadges() {
@@ -451,7 +502,7 @@ function showInfostand(a) {
   el.append(h('div', { class: 'istand' },
     h('button', { class: 'x', onclick: () => el.classList.add('hidden') }, 'x'),
     h('div', { class: 'row' }, h('img', { class: 'px', src: avatarDataURL(a.look || {}, a.team, 2, 'stand', 0, a.kind) }),
-      h('div', {}, h('div', { class: 'in' }, a.name), a.team ? h('span', { class: 'team-chip', style: { '--tc': TEAMS[a.team].color } }, TEAMS[a.team].name) : h('span', { class: 'team-chip', style: { '--tc': a.bot ? '#a87a2a' : '#777' } }, a.bot ? 'Personeel' : 'Gast'))),
+      h('div', {}, h('div', { class: 'in' }, a.name), a.team ? h('span', { class: 'team-chip', style: { '--tc': TEAMS[a.team].color } }, TEAMS[a.team].name) : h('span', { class: 'team-chip', style: { '--tc': a.bot ? '#a87a2a' : '#777' } }, a.bot ? 'Personeel' : exploring() ? 'Bezoeker' : 'Gast'))),
     h('div', { class: 'im' }, a.motto ? `"${a.motto}"` : ''),
     self ? h('div', { class: 'acts' },
       h('button', { class: 'btn small', onclick: () => socket.emit('action', { type: 'wave' }) }, '👋 Zwaai'),
@@ -469,6 +520,14 @@ function showCard(c) {
   m.onclick = (e) => { if (e.target === m) close(); };
   if (c.kind === 'alert') {
     m.append(h('div', { class: 'postcard alert' }, h('div', { class: 'ph' }, h('div', { class: 'k' }, 'HOTEL ALERT'), h('h2', {}, c.from || 'Bericht van de directie')), h('div', { class: 'pb' }, c.text), h('div', { class: 'pf' }, h('button', { class: 'btn gold', onclick: close }, 'Begrepen!'))));
+    return;
+  }
+  if (c.kind === 'explore') {
+    m.append(h('div', { class: 'postcard', style: { '--tc': TEAMS[c.over].color } },
+      h('div', { class: 'ph' }, h('div', { class: 'k' }, `INFOKAART · ${c.over}`), h('h2', {}, c.card.titel)),
+      h('div', { class: 'pb' }, c.card.tekst),
+      h('div', { class: 'pf' }, h('button', { class: 'btn', onclick: close }, 'Sluiten'))));
+    sfx.pop();
     return;
   }
   if (c.kind === 'clue') {
@@ -550,13 +609,16 @@ $('#chat-form').addEventListener('submit', (e) => {
 });
 $('#chat-chan').addEventListener('click', () => {
   if (!S.team) return toast('Gasten hebben geen portofoon.', { icon: '📻' });
-  S.chan = S.chan === 'room' ? 'team' : 'room';
+  setChan(S.chan === 'room' ? 'team' : 'room');
+  $('#chat-input').focus();
+});
+function setChan(chan) {
+  S.chan = chan;
   const b = $('#chat-chan');
   b.textContent = S.chan === 'team' ? '📻 Portofoon' : '💬 Kamer';
   b.className = `btn small ${S.chan === 'team' ? 'gold' : ''}`;
   $('#chat-input').placeholder = S.chan === 'team' ? `Alleen ${TEAMS[S.team].name} hoort dit…` : 'Klik hier om te chatten… (o/ = zwaaien, /dans)';
-  $('#chat-input').focus();
-});
+}
 
 // ------------------------------------------------------------ toetsenbord
 let lastKeyMove = 0;
@@ -601,10 +663,12 @@ socket.on('welcome', (d) => {
   applyState(d.state);
   if (d.needCheckin) { showCheckin(); return; }
   S.me = d.me; S.team = d.me.team;
+  if (!S.team) { S.teamState = null; view.foundKeys = new Set(); } // 'team' of 'explore' volgt direct hierna
   store.set('pp-token', d.me.token);
   view.clueKeys = new Set(Object.keys(S.config.clues || {}));
   enterGame();
   if (S.revealPending) { S.revealPending = false; showReveal(); }
+  ['quest', 'bag', 'post', 'nav', 'help'].forEach((w) => isOpen(w) && refreshWin(w));
 });
 socket.on('checkin:ok', ({ token }) => { store.set('pp-token', token); S.revealPending = true; $('#ci-go').disabled = false; });
 socket.on('checkin:error', ({ text }) => { $('#ci-err').textContent = text; $('#ci-go').disabled = false; sfx.denied(); });
@@ -615,6 +679,7 @@ function applyState(st) {
   S.phase = st.phase; S.remainingMs = st.remainingMs; S.stateAt = Date.now();
   S.teams = st.teams; S.counts = st.counts || {}; S.roster = st.roster || [];
   view.phase = st.phase;
+  if (prev !== st.phase) checkinNote();
   if (prev !== st.phase && S.me) onPhase(prev, st.phase);
   updateScores();
   if (isOpen('nav')) refreshWin('nav');
@@ -624,7 +689,13 @@ socket.on('state', (st) => { applyState(st); updateBadges(); });
 function onPhase(prev, now) {
   if (now === 'paused') pauseOverlay(true);
   if (prev === 'paused' && now === 'running') { pauseOverlay(false); toast('Het spel gaat weer verder!', { icon: '▶' }); }
-  if (now === 'lobby') { $('#endover').classList.add('hidden'); $('#bigover').classList.add('hidden'); view.disco = false; }
+  if (now === 'explore' || prev === 'explore') {
+    // vensters en kaarten van de vorige modus horen hier niet meer thuis
+    ['bag', 'help'].forEach((w) => isOpen(w) && closeWin(w));
+    $('#modal').classList.add('hidden'); $('#reveal').classList.add('hidden');
+    toast(now === 'explore' ? 'Alle deuren staan open. Kijk vrij rond!' : 'Het vrij rondkijken is afgelopen.', { icon: now === 'explore' ? '🚶' : '🛎' });
+  }
+  if (now === 'lobby' || now === 'explore') { $('#endover').classList.add('hidden'); $('#bigover').classList.add('hidden'); view.disco = false; }
   if (now === 'ended') view.disco = S.room === 'lobby';
   ['quest', 'bag', 'nav'].forEach((w) => isOpen(w) && refreshWin(w));
   renderHud();
@@ -666,13 +737,17 @@ socket.on('team', (ts) => {
   ts.receivedAt = Date.now();
   const prevFound = S.teamState ? S.teamState.found.length : 0;
   S.teamState = ts;
-  const keys = new Set();
-  const byQ = Object.entries(S.config.clues || {});
-  for (const f of ts.found) for (const [k, q] of byQ) if (q === f.qid) keys.add(k);
-  view.foundKeys = keys;
+  view.foundKeys = keysOf(new Set(ts.found.map((f) => f.qid)));
   ['quest', 'bag', 'post'].forEach((w) => isOpen(w) && refreshWin(w));
   updateBadges();
   if (prevFound && ts.found.length > prevFound) sfx.sparkle();
+});
+const keysOf = (qids) => new Set(Object.entries(S.config.clues || {}).filter(([, q]) => qids.has(q)).map(([k]) => k));
+socket.on('explore', ({ read }) => {
+  S.read = read;
+  view.foundKeys = keysOf(new Set(read.map((c) => c.qid)));
+  if (isOpen('bag')) refreshWin('bag');
+  updateBadges();
 });
 socket.on('card', (c) => showCard(c));
 socket.on('toast', (t) => { toast(t.text, { icon: t.icon, color: t.team ? TEAMS[t.team].color : undefined, points: t.points }); sfx.pop(); });

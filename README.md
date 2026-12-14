@@ -64,6 +64,21 @@ Windows (PowerShell): `$env:HOST_PIN="geheim"; npm start`
 8. **🔄 Reset spel** wist scores en voortgang (spelers blijven ingecheckt).
    **🧹 Alles wissen** checkt ook iedereen uit.
 
+### Vrij rondkijken (zonder spel)
+
+Met **🚶 Vrij rondkijken** in de regiekamer zet je het spel uit: alle deuren gaan open en iedereen
+kan op eigen tempo rondlopen en **alle** infokaarten van CCV en EKC lezen. Er zijn dan geen teams,
+vragen, punten of klok. Bezoekers zien een groen vinkje bij kaarten die ze zelf al hebben gelezen
+en kunnen die teruglezen; de regie ziet per bezoeker hoeveel kaarten gelezen zijn.
+
+- Aanzetten kan in de lobby of na afloop van een spel, niet terwijl er een spel loopt.
+- Er is geen maximum aan het aantal bezoekers.
+- De modus blijft aan, ook na een herstart van de server, tot je op **⏹ Stop rondkijken** klikt.
+  Iedereen gaat dan terug naar de receptie. Teams en de stand van een eerder spel blijven bewaard;
+  wie tijdens het rondkijken incheckte krijgt alsnog een team (zolang er plek is).
+- Teksten die over het spel gaan hebben in `shared/world.js` een eigen variant voor deze modus:
+  `infoVrij` (naast `info`) en `descVrij` (naast `desc`).
+
 De spelstatus wordt elke paar seconden bewaard in `data/state.json`. Crasht of herstart de server,
 dan pakt hij het spel weer op. Liep het spel, dan komt het **gepauzeerd** terug met de tijd die er
 nog over was: klik in de regie op Hervatten. Spelers die hun pagina verversen komen terug als zichzelf.

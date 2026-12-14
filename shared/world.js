@@ -46,6 +46,10 @@ const scopeBord = (names, unit) =>
       titel: `${unit} – vandaag niet in scope`,
       tekst: `Welkom bij ${unit}! Deze afdeling doet vandaag niet mee aan het spel, maar kijk gerust rond.\n\nDe presentatie over ${unit} wordt verzorgd door ${names}. Hou je agenda in de gaten!`,
     },
+    infoVrij: {
+      titel: unit,
+      tekst: `Welkom bij ${unit}! Hier liggen geen infokaarten, maar kijk gerust rond.\n\nDe presentatie over ${unit} wordt verzorgd door ${names}.`,
+    },
   });
 
 export const ROOMS = [
@@ -53,6 +57,7 @@ export const ROOMS = [
   {
     id: 'lobby', name: 'Receptie', cat: 'Openbaar', zone: 'lobby', owner: 'Potential Pension',
     desc: 'Check in, oefen met lopen en wacht op het startsein.',
+    descVrij: 'Het beginpunt van je rondgang. Alle deuren staan open.',
     w: 14, h: 12,
     floor: { style: 'checker', c1: '#eadfc8', c2: '#bfa47c' },
     wall: { style: 'wainscot', c1: '#8b2d3c', c2: '#4e1a24', trim: '#e8c46a' },
@@ -62,10 +67,12 @@ export const ROOMS = [
     ],
     spawn: { x: 7, y: 9 },
     furni: [
-      F('reception', 4, 3, { id: 'balie', info: { titel: 'Receptiebalie', tekst: 'Welkom in het Potential Pension! Hier checken alle gasten in.\n\nDe deuren naar de gangen gaan open zodra Joost & Ashley het startsein geven. Oefen tot die tijd gerust met lopen, zwaaien (typ o/) en dansen (typ /dans).' } }),
+      F('reception', 4, 3, { id: 'balie', info: { titel: 'Receptiebalie', tekst: 'Welkom in het Potential Pension! Hier checken alle gasten in.\n\nDe deuren naar de gangen gaan open zodra Joost & Ashley het startsein geven. Oefen tot die tijd gerust met lopen, zwaaien (typ o/) en dansen (typ /dans).' },
+        infoVrij: { titel: 'Receptiebalie', tekst: 'Welkom in het Potential Pension! Alle deuren staan open: loop vrij rond en klik op de objecten die glinsteren om meer te leren over CCV en EKC.\n\nCCV vind je via de gang Divisies, EKC via de gang Stafonderdelen. De Navigator brengt je overal direct naartoe.' } }),
       W('plaque', 'R', 4, 48, { label: 'RECEPTIE' }),
       W('keyrack', 'R', 6, 22),
-      W('noticeboard', 'R', 0.3, 26, { id: 'prikbord', info: { titel: 'Storingsmelding van ICT', tekst: 'Beste gasten,\n\nDoor een computerstoring is er iets misgegaan met de toegangspassen. De passen van EKC en CCV zijn omgewisseld: EKC\'ers kunnen alleen de CCV-kamers in en CCV\'ers alleen de EKC-kamers.\n\nWe lossen het op... na de presentatie. Werk dus maar samen!\n\nMet vriendelijke groet,\nICT – Servicedesk' } }),
+      W('noticeboard', 'R', 0.3, 26, { id: 'prikbord', info: { titel: 'Storingsmelding van ICT', tekst: 'Beste gasten,\n\nDoor een computerstoring is er iets misgegaan met de toegangspassen. De passen van EKC en CCV zijn omgewisseld: EKC\'ers kunnen alleen de CCV-kamers in en CCV\'ers alleen de EKC-kamers.\n\nWe lossen het op... na de presentatie. Werk dus maar samen!\n\nMet vriendelijke groet,\nICT – Servicedesk' },
+        infoVrij: { titel: 'Bericht van ICT', tekst: 'Beste gasten,\n\nAlle toegangspassen werken weer. Je kunt overal naar binnen, ook in de CCV-vleugel en de EKC-vleugel.\n\nMet vriendelijke groet,\nICT – Servicedesk' } }),
       W('clock', 'R', 13.1, 46),
       W('window2', 'L', 1, 24),
       W('window2', 'L', 4.5, 24),
@@ -145,6 +152,7 @@ export const ROOMS = [
   {
     id: 'ccv_1', name: 'CCV · Examenzaal', cat: 'CCV-vleugel', zone: 'ccv', owner: 'Joost & Ashley',
     desc: 'Het hart van CCV. Alleen toegankelijk met een (verkeerde) EKC-pas…',
+    descVrij: 'Het hart van CCV.',
     w: 12, h: 10,
     floor: { style: 'tiles', c1: '#d5d9df', c2: '#bfc4cc' },
     wall: { style: 'wainscot', c1: '#f3b37a', c2: '#c46a2c', trim: '#ffe2b8' },
@@ -236,6 +244,7 @@ export const ROOMS = [
   {
     id: 'ekc_1', name: 'EKC · Klantenservice', cat: 'EKC-vleugel', zone: 'ekc', owner: 'Joost & Ashley',
     desc: 'Het bruisende hart van EKC. Alleen toegankelijk met een (verkeerde) CCV-pas…',
+    descVrij: 'Het bruisende hart van EKC.',
     w: 12, h: 10,
     floor: { style: 'carpet', c1: '#2b7c8f', c2: '#256b7c' },
     wall: { style: 'wainscot', c1: '#9fd9ff', c2: '#2f74b5', trim: '#e6f6ff' },
@@ -395,13 +404,14 @@ export const ROOMS = [
   },
   {
     id: 'ifz', name: 'I&FZ', cat: 'Stafonderdelen', zone: 'flavour', owner: 'Elleke & Kim',
-    desc: 'Niet in scope vandaag. (Hier ging het mis met de passen…)', w: 10, h: 8,
+    desc: 'Niet in scope vandaag. (Hier ging het mis met de passen…)', descVrij: 'Niet in scope vandaag.', w: 10, h: 8,
     floor: { style: 'tiles', c1: '#c9c4b5', c2: '#b5af9d' },
     wall: { style: 'brick', c1: '#c9a46a', c2: '#a8834f' },
     doors: [{ id: 'gang', wall: 'L', t: 2, to: 'gang_staf', toDoor: 'ifz', label: 'Gang' }],
     furni: [
       scopeBord('Elleke & Kim', 'I&FZ'),
-      W('keyrack', 'R', 4.5, 30, { info: { titel: 'Logboek toegangspassen', tekst: '08:59  Passen EKC aangemaakt → rechten: CCV-vleugel\n09:00  Passen CCV aangemaakt → rechten: EKC-vleugel\n09:01  Hmm… dit klopt toch?\n09:02  Koffie gehaald\n09:15  Oeps.\n\nTicket #1337: "Passen omgewisseld" – status: ná de presentatie oppakken.' } }),
+      W('keyrack', 'R', 4.5, 30, { info: { titel: 'Logboek toegangspassen', tekst: '08:59  Passen EKC aangemaakt → rechten: CCV-vleugel\n09:00  Passen CCV aangemaakt → rechten: EKC-vleugel\n09:01  Hmm… dit klopt toch?\n09:02  Koffie gehaald\n09:15  Oeps.\n\nTicket #1337: "Passen omgewisseld" – status: ná de presentatie oppakken.' },
+        infoVrij: { titel: 'Logboek toegangspassen', tekst: '08:59  Alle passen getest\n09:00  Alle deuren open\n09:02  Koffie gehaald\n\nTicket #1337 – status: opgelost.' } }),
       F('boxes', 5, 3), F('boxes', 6, 3), F('boxes', 5, 4), F('vending', 8, 0), F('copier', 9, 0),
       F('cabinet', 0, 4), F('cabinet', 0, 5), F('plant', 9, 7),
     ],
@@ -460,11 +470,15 @@ for (const r of ROOMS) {
   });
 }
 
+// Vrij rondkijken (fase 'explore'): teksten die over het spel gaan hebben een eigen variant
+export const roomDesc = (r, phase) => (phase === 'explore' && r.descVrij) || r.desc;
+export const furniInfo = (f, phase) => (phase === 'explore' && f.infoVrij) || f.info;
+
 // Mag dit team deze kamer in?
 export function canEnter(roomId, team, phase) {
   const r = ROOM[roomId];
   if (!r) return { ok: false, reason: 'Onbekende kamer.' };
-  if (r.zone === 'lobby') return { ok: true };
+  if (r.zone === 'lobby' || phase === 'explore') return { ok: true };
   if (phase === 'lobby' || phase === 'countdown') {
     return { ok: false, reason: 'De deuren gaan pas open zodra Joost & Ashley het startsein geven!' };
   }

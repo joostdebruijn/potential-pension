@@ -16,7 +16,7 @@ import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { config, validateConfig } from './config.js';
 import { createAuth } from './auth/index.js';
 
-import { ROOMS, ROOM, TEAMS, otherTeam, canEnter } from '../shared/world.js';
+import { ROOMS, ROOM, TEAMS, otherTeam, canEnter, furniInfo } from '../shared/world.js';
 import { meta, footprint } from '../shared/catalog.js';
 import { sanitizeLook, randomLook } from '../shared/looks.js';
 import INHOUD from '../content/inhoud.js';
@@ -58,7 +58,8 @@ for (const team of ['CCV', 'EKC']) {
 // ------------------------------------------------------------ state
 const freshTeam = () => ({ score: 0, answered: {}, cooldown: {}, wrong: {}, found: {}, shared: {}, received: {} });
 const S = {
-  phase: 'lobby',     // lobby | countdown | running | paused | ended
+  phase: 'lobby',     // lobby | countdown | running | paused | ended | explore
+  exploreFrom: 'lobby', // fase om naar terug te keren na 'explore' (vrij rondkijken): lobby | ended
   endsAt: 0, remainingMs: DURATION_MS, countdownEnds: 0, startedAt: 0, endedReason: '',
   teams: { CCV: freshTeam(), EKC: freshTeam() },
   players: new Map(), // id -> player
@@ -73,8 +74,11 @@ function loadState() {
     if (e.code !== 'ENOENT') console.warn(`⚠  Opgeslagen spelstatus onleesbaar, er wordt een nieuw spel gestart: ${e.message}`);
     return;
   }
-  if (Date.now() - raw.savedAt > 6 * 3600_000) return;
-  Object.assign(S, { phase: raw.phase, endsAt: raw.endsAt, remainingMs: raw.remainingMs, startedAt: raw.startedAt, teams: raw.teams, feed: raw.feed || [] });
+  if (Date.now() - raw.savedAt > 6 * 3600_000) {
+    if (raw.phase === 'explore') S.phase = 'explore'; // vrij rondkijken blijft aan tot de regie het uitzet
+    return;
+  }
+  Object.assign(S, { phase: raw.phase, endsAt: raw.endsAt, exploreFrom: raw.exploreFrom || 'lobby', remainingMs: raw.remainingMs, startedAt: raw.startedAt, teams: raw.teams, feed: raw.feed || [] });
   if (S.phase === 'countdown') S.phase = 'lobby';
   // Liep het spel? Dan pauzeren met de resterende tijd van het moment van opslaan:
   // de klok tikt niet door terwijl de server plat lag. De regie klikt op Hervatten.
@@ -100,7 +104,7 @@ function saveState() {
     const players = [...S.players.values()].filter((p) => !p.bot).map(({ socketId, path, nextStepAt, ...p }) => p);
     const tmp = `${STATE_FILE}.tmp`;
     fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
-    fs.writeFileSync(tmp, JSON.stringify({ savedAt: Date.now(), phase: S.phase, endsAt: S.endsAt, remainingMs: S.remainingMs, startedAt: S.startedAt, teams: S.teams, feed: S.feed.slice(-80), players }));
+    fs.writeFileSync(tmp, JSON.stringify({ savedAt: Date.now(), phase: S.phase, exploreFrom: S.exploreFrom, endsAt: S.endsAt, remainingMs: S.remainingMs, startedAt: S.startedAt, teams: S.teams, feed: S.feed.slice(-80), players }));
     fs.renameSync(tmp, STATE_FILE);
   } catch (e) {
     dirty = true; // volgende ronde opnieuw proberen
@@ -152,10 +156,13 @@ app.get('/api/join', async (req, res) => {
 
 // ------------------------------------------------------------ helpers
 const now = () => Date.now();
+const exploring = () => S.phase === 'explore';
+// Bij vrij rondkijken bestaan er voor de buitenwereld geen teams; p.team blijft bewaard voor het spel erna
+const teamOf = (p) => (exploring() ? null : p.team);
 const lockedLobby = () => S.phase === 'lobby' || S.phase === 'countdown';
 const grid = (roomId) => getGrid(roomId, lockedLobby());
 const humans = () => [...S.players.values()].filter((p) => !p.bot);
-const pub = (p) => ({ id: p.id, name: p.name, motto: p.motto, look: p.look, team: p.team, x: p.x, y: p.y, dir: p.dir, sit: p.sit, action: p.action, bot: !!p.bot, kind: p.kind || 'human', online: p.online || p.bot });
+const pub = (p) => ({ id: p.id, name: p.name, motto: p.motto, look: p.look, team: teamOf(p), x: p.x, y: p.y, dir: p.dir, sit: p.sit, action: p.action, bot: !!p.bot, kind: p.kind || 'human', online: p.online || p.bot });
 const roomChan = (id) => `room:${id}`;
 const teamChan = (t) => `team:${t}`;
 const socketOf = (p) => (p.socketId ? io.sockets.sockets.get(p.socketId) : null);
@@ -189,7 +196,7 @@ function publicState() {
     countdownEnds: S.countdownEnds, endedReason: S.endedReason,
     teams: { CCV: prog('CCV'), EKC: prog('EKC') },
     counts,
-    roster: humans().map((p) => ({ id: p.id, name: p.name, team: p.team, look: p.look, online: p.online, room: p.room })),
+    roster: humans().map((p) => ({ id: p.id, name: p.name, team: teamOf(p), look: p.look, online: p.online, room: p.room })),
   };
 }
 function broadcastState() { io.emit('state', publicState()); }
@@ -216,13 +223,19 @@ function teamState(t) {
     serverNow: ts,
   };
 }
-function pushTeam(t) { if (t) io.to(teamChan(t)).emit('team', teamState(t)); }
+function pushTeam(t) { if (t && !exploring()) io.to(teamChan(t)).emit('team', teamState(t)); }
 function pushTeams() { pushTeam('CCV'); pushTeam('EKC'); }
+
+// Vrij rondkijken: welke infokaarten heeft deze bezoeker zelf al gelezen?
+function exploreState(p) {
+  return { read: Object.keys(p.read || {}).filter((qid) => Q[qid]).map((qid) => ({ qid, over: Q[qid].team, card: Q[qid].infokaart })) };
+}
 
 function hostState() {
   return {
     ...publicState(),
-    players: [...S.players.values()].map((p) => ({ ...pub(p), room: p.room, stats: p.stats })),
+    exploreFrom: S.exploreFrom, cardTotal: CLUE_AT.size,
+    players: [...S.players.values()].map((p) => ({ ...pub(p), room: p.room, stats: p.stats, read: Object.keys(p.read || {}).length })),
     detail: Object.fromEntries(['CCV', 'EKC'].map((t) => [t, QUESTIONS[t].map((q) => ({
       id: q.id, nr: q.nr, vraag: q.vraag, status: S.teams[t].answered[q.id] ? 'goed' : 'open',
       found: !!S.teams[otherTeam(t)].found[q.id], shared: !!S.teams[otherTeam(t)].shared[q.id], wrong: S.teams[t].wrong[q.id] || 0,
@@ -237,6 +250,15 @@ const changed = () => { dirty = true; broadcastState(); pushHosts(); };
 // Wat de client mag weten: vindplaatsen (niet de antwoorden!) en puntentelling
 function clientConfig() {
   return { clues: Object.fromEntries(CLUE_AT), punten: PUNTEN, durationMs: DURATION_MS, maxPerTeam: MAX_PER_TEAM, counts: { CCV: QUESTIONS.CCV.length, EKC: QUESTIONS.EKC.length } };
+}
+
+// Het kleinste team met plek, of null (gast) als beide teams vol zijn
+function pickTeam() {
+  const count = (t) => humans().filter((p) => p.team === t).length;
+  const a = count('CCV'), b = count('EKC');
+  if (a >= MAX_PER_TEAM && b >= MAX_PER_TEAM) return null;
+  const team = a < b ? 'CCV' : b < a ? 'EKC' : Math.random() < 0.5 ? 'CCV' : 'EKC';
+  return count(team) >= MAX_PER_TEAM ? otherTeam(team) : team;
 }
 
 // ------------------------------------------------------------ kamers wisselen
@@ -381,7 +403,7 @@ function resumeGame() {
   changed();
 }
 function endGame(reason) {
-  if (S.phase === 'ended' || S.phase === 'lobby') return;
+  if (S.phase === 'ended' || S.phase === 'lobby' || exploring()) return;
   S.remainingMs = remaining();
   S.phase = 'ended'; S.endedReason = reason;
   const a = S.teams.CCV.score, b = S.teams.EKC.score;
@@ -392,7 +414,46 @@ function endGame(reason) {
   for (const p of S.players.values()) if (!p.bot && p.room !== 'lobby') enterRoom(p, 'lobby');
   changed(); pushTeams();
 }
+// Vrij rondkijken: geen teams, vragen of punten; alle deuren open. De stand van een afgelopen spel blijft bewaard.
+function startExplore() {
+  if (S.phase !== 'lobby' && S.phase !== 'ended') return;
+  S.exploreFrom = S.phase; S.phase = 'explore';
+  feed('Alle deuren staan open: kijk vrij rond!', { icon: '🚶' });
+  resyncPlayers(); changed();
+}
+function stopExplore() {
+  if (!exploring()) return;
+  S.phase = S.exploreFrom;
+  feed('Het vrij rondkijken is afgelopen. Iedereen is terug in de receptie.', { icon: '🛎' });
+  for (const p of S.players.values()) if (!p.bot && p.room !== 'lobby') enterRoom(p, 'lobby');
+  resyncPlayers(); changed();
+}
+// Wie tijdens het rondkijken incheckte heeft nog geen team; dat volgt zodra er weer een spel is
+function assignWalkIn(p) {
+  if (!p.walkIn || exploring()) return;
+  p.walkIn = false;
+  if (p.team) return;
+  p.team = pickTeam();
+  const s = socketOf(p);
+  if (!s) return;
+  if (p.team) s.join(teamChan(p.team));
+  s.emit('checkin:ok', { token: p.token, team: p.team }); // de client toont hierna de toegangspas
+}
+function sendWelcome(p, s) {
+  const team = teamOf(p);
+  s.emit('welcome', { me: { ...pub(p), token: p.token }, state: publicState(), team: team ? TEAMS[team] : null, config: clientConfig(), identity: s.data.identity || null });
+  if (team) s.emit('team', teamState(team));
+  if (exploring()) s.emit('explore', exploreState(p));
+}
+// Na het aan- of uitzetten van vrij rondkijken ziet iedereen andere teams, deuren en vensters
+function resyncPlayers() {
+  const online = humans().filter((p) => socketOf(p));
+  for (const p of online) assignWalkIn(p);
+  for (const p of online) sendWelcome(p, socketOf(p));
+  for (const r of ROOMS) io.to(roomChan(r.id)).emit('room:enter', roomSnapshot(r.id));
+}
 function resetGame(all) {
+  const wasExploring = exploring();
   S.phase = 'lobby'; S.endsAt = 0; S.remainingMs = DURATION_MS; S.endedReason = ''; S.startedAt = 0;
   S.teams = { CCV: freshTeam(), EKC: freshTeam() };
   S.feed = [];
@@ -404,8 +465,9 @@ function resetGame(all) {
       S.players.delete(p.id); tokens.delete(p.token);
     }
   } else {
-    for (const p of humans()) { p.stats = { found: 0, shared: 0, correct: 0 }; p.visited = {}; p.deniedOnce = {}; if (p.room !== 'lobby') enterRoom(p, 'lobby'); }
+    for (const p of humans()) { p.stats = { found: 0, shared: 0, correct: 0 }; p.visited = {}; p.deniedOnce = {}; p.read = {}; if (p.room !== 'lobby') enterRoom(p, 'lobby'); }
   }
+  if (wasExploring) resyncPlayers();
   io.emit('fx', { type: 'reset' });
   changed(); pushTeams();
 }
@@ -431,6 +493,12 @@ function inspect(p, key) {
   if (!f || !s) return;
   if (!nearFurni(p, f)) return s.emit('toast', { text: 'Loop eerst even naar het object toe.', icon: '👣' });
   const qid = CLUE_AT.get(key);
+  if (qid && exploring()) {
+    p.read = p.read || {};
+    const first = !p.read[qid];
+    if (first) { p.read[qid] = now(); dirty = true; s.emit('explore', exploreState(p)); pushHosts(); }
+    return s.emit('card', { kind: 'explore', qid, over: Q[qid].team, first, card: Q[qid].infokaart });
+  }
   if (qid) {
     if (!p.team) return s.emit('card', { kind: 'info', titel: 'Infokaart', tekst: 'Alleen spelers met een team kunnen infokaarten verzamelen.' });
     if (S.phase !== 'running' && S.phase !== 'ended') return s.emit('card', { kind: 'info', titel: 'Even geduld…', tekst: 'Het spel is gepauzeerd.' });
@@ -450,7 +518,8 @@ function inspect(p, key) {
       showNr: INHOUD.toonVraagnummerOpInfokaart !== false,
     });
   }
-  if (f.info) return s.emit('card', { kind: 'info', ...f.info });
+  const info = furniInfo(f, S.phase);
+  if (info) return s.emit('card', { kind: 'info', ...info });
 }
 
 function share(p, qid) {
@@ -533,8 +602,9 @@ function chat(p, text, channel) {
   p.lastChat = now();
   const cmd = EMOTES[text.toLowerCase()];
   if (cmd) { doAction(p, cmd); if (cmd !== 'wave') return; }
-  const msg = { id: p.id, name: p.name, team: p.team, look: p.look, text, channel, room: p.room, ts: now() };
-  if (channel === 'team' && p.team) { io.to(teamChan(p.team)).emit('chat', msg); io.to('hosts').emit('chat', msg); }
+  const team = teamOf(p);
+  const msg = { id: p.id, name: p.name, team, look: p.look, text, channel, room: p.room, ts: now() };
+  if (channel === 'team' && team) { io.to(teamChan(team)).emit('chat', msg); io.to('hosts').emit('chat', msg); }
   else { msg.channel = 'room'; io.to(roomChan(p.room)).emit('chat', msg); io.to('hosts').emit('chat', { ...msg, hostOnly: true }); }
   if (!cmd && /\bo\/$/.test(text)) doAction(p, 'wave');
 }
@@ -553,6 +623,19 @@ const BOT_LINES = {
   ],
   fred: ['Niet rennen in de gang!', 'Wie heeft er weer koffie gemorst bij HR?', 'Ik heb hier ook nog ergens een sleutelbos…', 'Mooi weer vandaag, hè?', 'Zeg, wist jij dat EKC en CCV elkaars pasjes hebben?', 'Ik ben al 25 jaar conciërge hier. Wat ik allemaal niet gezien heb…'],
   kat: ['Miauw.', '*spint*', 'Mrrrauw?', '*rekt zich uit*', 'Miauw! 🐟'],
+};
+// Vrij rondkijken: niets over teams, passen of punten
+const BOT_LINES_VRIJ = {
+  receptionist: [
+    'Welkom in het Potential Pension! Klik op de vloer om te lopen.',
+    'Alle deuren staan open. Kijk gerust overal rond!',
+    'Tip: meubels die glinsteren bevatten informatie. Klik erop!',
+    'Typ o/ om te zwaaien of /dans om een dansje te doen!',
+    'CCV vind je via de gang Divisies, EKC via de gang Stafonderdelen.',
+    'De Navigator brengt je snel naar elke kamer. Linksonder in de balk!',
+  ],
+  fred: ['Niet rennen in de gang!', 'Wie heeft er weer koffie gemorst bij HR?', 'Ik heb hier ook nog ergens een sleutelbos…', 'Mooi weer vandaag, hè?', 'Alles staat open vandaag. Loop gerust binnen!', 'Ik ben al 25 jaar conciërge hier. Wat ik allemaal niet gezien heb…'],
+  kat: BOT_LINES.kat,
 };
 function makeBot(id, name, motto, room, x, y, dir, kind, look, role) {
   const p = { id, token: id, name, motto, look, team: null, room, x, y, dir, path: [], sit: false, action: null, bot: true, kind, role, online: true, stats: {} };
@@ -578,7 +661,7 @@ function botTick() {
     if (Math.random() < (b.role === 'receptionist' ? 0.07 : 0.035)) {
       const anyone = humans().some((p) => p.online && p.room === b.room);
       if (anyone) {
-        const lines = BOT_LINES[b.role];
+        const lines = (exploring() ? BOT_LINES_VRIJ : BOT_LINES)[b.role];
         const text = lines[Math.floor(Math.random() * lines.length)];
         io.to(roomChan(b.room)).emit('chat', { id: b.id, name: b.name, look: b.look, text, channel: 'room', room: b.room, ts: now(), bot: true });
         if (b.role === 'receptionist' && Math.random() < 0.3) doAction(b, 'wave');
@@ -602,6 +685,7 @@ io.on('connection', (socket) => {
 
   const user = socket.data.user || null; // gezet door de auth-middleware (AUTH_MODE=oidc)
   const identity = user ? { name: user.name, fullName: user.fullName, email: user.email, host: user.host } : null;
+  socket.data.identity = identity;
   const playerOfUser = () => user && [...S.players.values()].find((p) => p.userId === user.id);
 
   // Alle handlers via deze wrapper: Socket.io vangt fouten in handlers niet af, dus één
@@ -623,9 +707,9 @@ io.on('connection', (socket) => {
     if (prev && prev.id !== socket.id) { prev.emit('kicked', { text: 'Je bent in een ander venster ingecheckt.' }); prev.disconnect(true); }
     me = p; p.socketId = socket.id; p.online = true;
     socket.join('players');
+    assignWalkIn(p);
     if (p.team) socket.join(teamChan(p.team));
-    socket.emit('welcome', { me: { ...pub(p), token: p.token }, state: publicState(), team: p.team ? TEAMS[p.team] : null, config: clientConfig(), identity });
-    if (p.team) socket.emit('team', teamState(p.team));
+    sendWelcome(p, socket);
     if (!canEnter(p.room, p.team, S.phase).ok) p.room = 'lobby';
     const room = p.room; p.room = null;
     enterRoom(p, room);
@@ -644,17 +728,11 @@ io.on('connection', (socket) => {
     const taken = humans().some((p) => p.name.toLowerCase() === name.toLowerCase());
     if (taken && user) { const last = user.fullName.split(/\s+/).slice(-1)[0]; name = `${name} ${last && last !== name ? last[0].toUpperCase() + '.' : ''}`.trim(); }
     if (humans().some((p) => p.name.toLowerCase() === name.toLowerCase())) name = `${name.slice(0, 15)}${Math.floor(Math.random() * 90 + 10)}`;
-    const count = (t) => humans().filter((p) => p.team === t).length;
-    let team = null;
-    const a = count('CCV'), b = count('EKC');
-    if (a < MAX_PER_TEAM || b < MAX_PER_TEAM) {
-      team = a < b ? 'CCV' : b < a ? 'EKC' : Math.random() < 0.5 ? 'CCV' : 'EKC';
-      if (count(team) >= MAX_PER_TEAM) team = otherTeam(team);
-    }
+    const team = exploring() ? null : pickTeam();
     const p = {
       id: crypto.randomUUID().slice(0, 8), token: crypto.randomUUID(), name, motto: String(motto || '').slice(0, 40),
       look: sanitizeLook(look || randomLook()), team, room: null, x: 0, y: 0, dir: 2, path: [], sit: false, action: null,
-      online: true, stats: { found: 0, shared: 0, correct: 0 }, joinedAt: now(), userId: user ? user.id : null,
+      online: true, stats: { found: 0, shared: 0, correct: 0 }, joinedAt: now(), userId: user ? user.id : null, walkIn: exploring(),
     };
     S.players.set(p.id, p); tokens.set(p.token, p.id);
     feed(team ? `${name} checkt in en komt bij ${TEAMS[team].name}` : `${name} checkt in als gast`, { team, icon: '🛎' });
@@ -716,7 +794,10 @@ io.on('connection', (socket) => {
   });
   on('host:cmd', (c = {}) => {
     if (!socket.data.host) return;
+    if (exploring() && ['time', 'points', 'team'].includes(c.cmd)) return; // er is geen spel
     switch (c.cmd) {
+      case 'explore': startExplore(); break;
+      case 'exploreStop': stopExplore(); break;
       case 'start': startGame(); break;
       case 'pause': pauseGame(); break;
       case 'resume': resumeGame(); break;

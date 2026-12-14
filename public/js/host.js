@@ -86,6 +86,10 @@ setInterval(autoCam, 1500);
 // ------------------------------------------------------------ bediening
 for (const b of document.querySelectorAll('[data-cmd]')) b.onclick = () => socket.emit('host:cmd', { cmd: b.dataset.cmd });
 for (const b of document.querySelectorAll('[data-time]')) b.onclick = () => socket.emit('host:cmd', { cmd: 'time', sec: Number(b.dataset.time) });
+$('#explore').onclick = () => {
+  if (H.st?.phase !== 'explore') return socket.emit('host:cmd', { cmd: 'explore' });
+  if (confirm('Vrij rondkijken stoppen? Iedereen gaat terug naar de receptie.')) socket.emit('host:cmd', { cmd: 'exploreStop' });
+};
 $('#reset').onclick = () => { if (confirm('Spel resetten? Scores en voortgang worden gewist, spelers blijven ingecheckt.')) socket.emit('host:cmd', { cmd: 'reset' }); };
 $('#reset-all').onclick = () => { if (confirm('ALLES wissen? Iedereen wordt uitgecheckt en moet opnieuw inchecken.')) socket.emit('host:cmd', { cmd: 'resetAll' }); };
 $('#alert-form').onsubmit = (e) => { e.preventDefault(); const t = $('#alert-text').value.trim(); if (!t) return; socket.emit('host:cmd', { cmd: 'alert', text: t }); $('#alert-text').value = ''; toast('Hotel alert verstuurd', { icon: '📣' }); };
@@ -102,12 +106,15 @@ socket.on('host:state', (st) => {
   cam.phase = st.phase;
   if (H.lastPhase !== st.phase) onPhase(H.lastPhase, st.phase);
   H.lastPhase = st.phase;
-  renderTeams(prev);
-  renderCoop();
+  if (st.phase === 'explore') renderVisitors(); else { renderTeams(prev); renderCoop(); }
   renderJoin();
   const ph = $('#phase');
-  ph.textContent = { lobby: 'LOBBY · WACHT OP START', countdown: 'AFTELLEN…', running: '● SPEL LOOPT', paused: '⏸ GEPAUZEERD', ended: '🏁 AFGELOPEN' }[st.phase];
+  ph.textContent = { lobby: 'LOBBY · WACHT OP START', countdown: 'AFTELLEN…', running: '● SPEL LOOPT', paused: '⏸ GEPAUZEERD', ended: '🏁 AFGELOPEN', explore: '🚶 VRIJ RONDKIJKEN' }[st.phase];
   ph.className = `rg-phase ${st.phase}`;
+  const ex = $('#explore');
+  ex.textContent = st.phase === 'explore' ? '⏹ Stop rondkijken' : '🚶 Vrij rondkijken';
+  ex.classList.toggle('red', st.phase === 'explore');
+  ex.disabled = !['lobby', 'ended', 'explore'].includes(st.phase);
   for (const b of document.querySelectorAll('[data-cmd]')) {
     const c = b.dataset.cmd;
     b.disabled = (c === 'start' && st.phase !== 'lobby') || (c === 'pause' && st.phase !== 'running') || (c === 'resume' && st.phase !== 'paused') || (c === 'stop' && !['running', 'paused'].includes(st.phase));
@@ -115,7 +122,9 @@ socket.on('host:state', (st) => {
 });
 function onPhase(prev, now) {
   if (now === 'running' && prev === 'countdown') { sfx.go(); }
-  if (now === 'lobby') { $('#winner').classList.add('hidden'); }
+  document.body.classList.toggle('explore', now === 'explore');
+  if (now === 'explore' || prev === 'explore') setTimeout(() => cam.resize(), 50);
+  if (now === 'lobby' || now === 'explore') { $('#winner').classList.add('hidden'); }
   if (now === 'ended') watch('lobby');
 }
 function remaining() { const st = H.st; if (!st) return 0; return st.phase === 'running' ? Math.max(0, st.remainingMs - (Date.now() - H.at)) : st.remainingMs; }
@@ -149,16 +158,28 @@ function renderTeams(prev) {
       h('div', { class: 'tc-legend' }, h('span', {}, '🔎 kaart gevonden door ander team'), h('span', {}, '📮 kaart gedeeld')),
       h('div', { class: 'tc-players' }, players.length ? players.map((p) => h('div', { class: `pl ${p.online ? '' : 'off'}` },
         h('span', { class: 'dot' }), h('img', { src: headDataURL(p.look) }), h('span', { class: 'pn' }, p.name), h('span', { class: 'pr' }, ROOM[p.room]?.name || ''),
-        h('span', { class: 'acts admin' },
-          h('button', { title: 'Naar ander team', onclick: () => socket.emit('host:cmd', { cmd: 'team', id: p.id, team: otherTeam(t) }) }, '⇄'),
-          h('button', { title: 'Volg op camera', onclick: () => { $('#cam-auto').checked = false; H.auto = false; watch(p.room); } }, '👁'),
-          h('button', { title: 'Uitchecken', onclick: () => confirm(`${p.name} uitchecken?`) && socket.emit('host:cmd', { cmd: 'kick', id: p.id }) }, '✖')))) : h('div', { class: 'pl' }, 'Nog geen spelers…')),
+        playerActs(p, h('button', { title: 'Naar ander team', onclick: () => socket.emit('host:cmd', { cmd: 'team', id: p.id, team: otherTeam(t) }) }, '⇄')))) : h('div', { class: 'pl' }, 'Nog geen spelers…')),
       h('div', { class: 'tc-pts admin' }, [-50, -10, 10, 50].map((d) => h('button', { class: 'btn small', onclick: () => socket.emit('host:cmd', { cmd: 'points', team: t, delta: d }) }, `${d > 0 ? '+' : ''}${d}`))));
     if (prev && prev.teams[t].score !== P.score) { const el = $(`#score-${t}`); el.classList.add('bump'); }
   }
   // gasten
   const guests = H.st.players.filter((p) => !p.team && !p.bot);
   if (guests.length) $('#col-EKC').append(h('div', { class: 'pl' }, `Gasten: ${guests.map((g) => g.name).join(', ')}`, h('span', { class: 'acts admin' }, guests.map((g) => h('button', { title: 'Toevoegen aan kleinste team', onclick: () => { const n = (t) => H.st.players.filter((p) => p.team === t).length; socket.emit('host:cmd', { cmd: 'team', id: g.id, team: n('CCV') <= n('EKC') ? 'CCV' : 'EKC' }); } }, `+${g.name}`)))));
+}
+const playerActs = (p, ...extra) => h('span', { class: 'acts admin' }, extra,
+  h('button', { title: 'Volg op camera', onclick: () => { $('#cam-auto').checked = false; H.auto = false; watch(p.room); } }, '👁'),
+  h('button', { title: 'Uitchecken', onclick: () => confirm(`${p.name} uitchecken?`) && socket.emit('host:cmd', { cmd: 'kick', id: p.id }) }, '✖'));
+function renderVisitors() {
+  const list = H.st.players.filter((p) => !p.bot).sort((a, b) => b.online - a.online);
+  const col = $('#col-visitors');
+  const scroll = col.querySelector('.tc-players')?.scrollTop || 0;
+  col.innerHTML = '';
+  col.append(h('div', { class: 'tc-name' }, 'BEZOEKERS', h('span', { style: { fontSize: '14px' } }, `${list.filter((p) => p.online).length} online`)),
+    h('div', { class: 'tc-learn' }, `Het getal toont hoeveel van de ${H.st.cardTotal} infokaarten iemand heeft gelezen.`),
+    h('div', { class: 'tc-players' }, list.length ? list.map((p) => h('div', { class: `pl ${p.online ? '' : 'off'}` },
+      h('span', { class: 'dot' }), h('img', { src: headDataURL(p.look) }), h('span', { class: 'pn' }, p.name), h('span', { class: 'pr' }, `${ROOM[p.room]?.name || ''} · 🔎 ${p.read}`),
+      playerActs(p))) : h('div', { class: 'pl' }, 'Nog geen bezoekers…')));
+  col.querySelector('.tc-players').scrollTop = scroll;
 }
 function animateScores() {
   if (!H.st) return;
@@ -183,7 +204,17 @@ async function loadJoin() {
   try { H.join = await (await fetch('/api/join')).json(); } catch { H.join = null; }
   renderJoin(true);
 }
+function joinUrl() {
+  const lan = H.join.lan?.[0];
+  return location.hostname === 'localhost' && lan ? lan : H.join.url;
+}
 function renderJoin(force) {
+  const ex = $('#col-join');
+  if (H.join && (force || !ex.children.length)) {
+    ex.innerHTML = '';
+    ex.append(h('div', { class: 'tc-name' }, 'KOM BINNEN!'), h('div', { class: 'qr', html: H.join.qr }), h('div', { class: 'url' }, joinUrl()),
+      h('div', { class: 'tc-learn', style: { marginTop: 0 } }, 'Alle deuren staan open. Loop rond en klik op glinsterende objecten om meer te leren over CCV en EKC.'));
+  }
   const el = $('#join');
   const show = H.st && H.st.phase === 'lobby';
   el.classList.toggle('hidden', !show);
@@ -192,8 +223,7 @@ function renderJoin(force) {
   const key = roster.map((p) => p.id + p.team + JSON.stringify(p.look)).join();
   if (!force && el.dataset.key === key) return;
   el.dataset.key = key;
-  const lan = H.join.lan?.[0];
-  const url = location.hostname === 'localhost' && lan ? lan : H.join.url;
+  const url = joinUrl();
   el.innerHTML = '';
   el.append(h('div', { class: 'qr', html: H.join.qr }),
     h('div', {}, h('h2', {}, 'CHECK IN BIJ HET PENSION!'),
